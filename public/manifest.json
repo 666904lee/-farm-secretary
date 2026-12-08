@@ -1,0 +1,9 @@
+{
+  "name": "팜비서",
+  "short_name": "팜비서",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f7f3",
+  "theme_color": "#245b3b",
+  "lang": "ko"
+}
