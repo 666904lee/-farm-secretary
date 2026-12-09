@@ -1,28 +1,106 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-type Entry = { id:number; date:string; crop:string; work:string; memo:string };
-type Cattle = { id:number; tag:string; kind:string; birth:string; note:string };
-type Money = { id:number; date:string; type:"수입"|"지출"; category:string; amount:number; memo:string };
+import type { User } from "@supabase/supabase-js";
+import { getSupabaseBrowserClient } from "../lib/supabase/client";
+
+type Entry = { id: string | number; date: string; crop: string; work: string; memo: string };
+type CattleItem = { id: string | number; tag: string; kind: string; birth: string; note: string };
+type Money = { id: string | number; date: string; type: "수입" | "지출"; category: string; amount: number; memo: string };
 const today = () => { const d=new Date(); const y=d.getFullYear(); const m=String(d.getMonth()+1).padStart(2,"0"); const day=String(d.getDate()).padStart(2,"0"); return `${y}-${m}-${day}`; };
 const money = (n:number) => new Intl.NumberFormat("ko-KR").format(n)+"원";
-const seedEntries:Entry[]=[{id:1,date:today(),crop:"벼",work:"논 상태 확인",memo:"생육 및 병해충 여부 점검"}];
+
 export default function Home(){
- const [tab,setTab]=useState("홈"),[entries,setEntries]=useState<Entry[]>([]),[cattle,setCattle]=useState<Cattle[]>([]),[transactions,setTransactions]=useState<Money[]>([]),[show,setShow]=useState(false),[notice,setNotice]=useState("");
+ const [tab,setTab]=useState("홈"),[entries,setEntries]=useState<Entry[]>([]),[cattle,setCattle]=useState<CattleItem[]>([]),[transactions,setTransactions]=useState<Money[]>([]),[show,setShow]=useState(false),[notice,setNotice]=useState("");
  const [crop,setCrop]=useState("벼"),[work,setWork]=useState("논 상태 확인"),[memo,setMemo]=useState("");
  const [tag,setTag]=useState(""),[kind,setKind]=useState("송아지"),[amount,setAmount]=useState(""),[category,setCategory]=useState("농자재"),[txType,setTxType]=useState<"수입"|"지출">("지출");
  const [area,setArea]=useState(""),[fert,setFert]=useState(""),[fertResult,setFertResult]=useState<number|null>(null);
- useEffect(()=>{try{setEntries(JSON.parse(localStorage.getItem("fs-entries")||"[]"));setCattle(JSON.parse(localStorage.getItem("fs-cattle")||"[]"));setTransactions(JSON.parse(localStorage.getItem("fs-money")||"[]"));}catch{}},[]);
- useEffect(()=>{localStorage.setItem("fs-entries",JSON.stringify(entries));},[entries]);
- useEffect(()=>{localStorage.setItem("fs-cattle",JSON.stringify(cattle));},[cattle]);
- useEffect(()=>{localStorage.setItem("fs-money",JSON.stringify(transactions));},[transactions]);
+ const [user,setUser]=useState<User|null>(null),[cloudReady,setCloudReady]=useState(false),[loading,setLoading]=useState(true);
+ const supabase=getSupabaseBrowserClient();
+
+ async function loadCloudData(userId:string){
+   if(!supabase) return;
+   setLoading(true);
+   const [diaryRes,cattleRes,moneyRes]=await Promise.all([
+     supabase.from("farm_diaries").select("id,work_date,crop,work,memo").eq("user_id",userId).order("work_date",{ascending:false}),
+     supabase.from("cattle").select("id,tag,kind,birth_date,memo").eq("user_id",userId).order("created_at",{ascending:false}),
+     supabase.from("farm_transactions").select("id,transaction_date,transaction_type,category,amount,memo").eq("user_id",userId).order("transaction_date",{ascending:false})
+   ]);
+   const error=diaryRes.error||cattleRes.error||moneyRes.error;
+   if(error){setNotice("서버 자료를 불러오지 못했습니다: "+error.message);setLoading(false);return;}
+   setEntries((diaryRes.data||[]).map((x:any)=>({id:x.id,date:x.work_date,crop:x.crop,work:x.work,memo:x.memo||""})));
+   setCattle((cattleRes.data||[]).map((x:any)=>({id:x.id,tag:x.tag,kind:x.kind,birth:x.birth_date||"",note:x.memo||""})));
+   setTransactions((moneyRes.data||[]).map((x:any)=>({id:x.id,date:x.transaction_date,type:x.transaction_type,category:x.category,amount:Number(x.amount),memo:x.memo||""})));
+   setCloudReady(true);setLoading(false);
+ }
+
+ useEffect(()=>{
+   let active=true;
+   if(!supabase){
+     try{setEntries(JSON.parse(localStorage.getItem("fs-entries")||"[]"));setCattle(JSON.parse(localStorage.getItem("fs-cattle")||"[]"));setTransactions(JSON.parse(localStorage.getItem("fs-money")||"[]"));}catch{}
+     setLoading(false);
+     return;
+   }
+   const applySession=async(sessionUser:User|null)=>{
+     if(!active)return;
+     setUser(sessionUser);
+     if(sessionUser){await loadCloudData(sessionUser.id);}
+     else{
+       setCloudReady(false);
+       try{setEntries(JSON.parse(localStorage.getItem("fs-entries")||"[]"));setCattle(JSON.parse(localStorage.getItem("fs-cattle")||"[]"));setTransactions(JSON.parse(localStorage.getItem("fs-money")||"[]"));}catch{}
+       setLoading(false);
+     }
+   };
+   supabase.auth.getSession().then(({data})=>applySession(data.session?.user||null));
+   const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{
+     Promise.resolve().then(()=>applySession(session?.user||null));
+   });
+   return ()=>{active=false;subscription.unsubscribe();};
+ },[]);
+
+ useEffect(()=>{if(!user){localStorage.setItem("fs-entries",JSON.stringify(entries));}},[entries,user]);
+ useEffect(()=>{if(!user){localStorage.setItem("fs-cattle",JSON.stringify(cattle));}},[cattle,user]);
+ useEffect(()=>{if(!user){localStorage.setItem("fs-money",JSON.stringify(transactions));}},[transactions,user]);
+
  const income=useMemo(()=>transactions.filter(x=>x.type==="수입").reduce((a,b)=>a+b.amount,0),[transactions]);
  const expense=useMemo(()=>transactions.filter(x=>x.type==="지출").reduce((a,b)=>a+b.amount,0),[transactions]);
- function addEntry(){setEntries([{id:Date.now(),date:today(),crop,work,memo},...entries]);setMemo("");setShow(false);setNotice("영농일지를 저장했어요.");}
- function addCattle(){if(!tag.trim())return;setCattle([{id:Date.now(),tag,kind,birth:today(),note:""},...cattle]);setTag("");setNotice("한우 개체를 등록했어요.");}
- function addMoney(){const v=Number(amount);if(!v||v<0)return;setTransactions([{id:Date.now(),date:today(),type:txType,category,amount:v,memo},...transactions]);setAmount("");setMemo("");setNotice("수입·지출을 저장했어요.");}
+
+ async function addEntry(){
+   if(user&&supabase){
+     const {data,error}=await supabase.from("farm_diaries").insert({user_id:user.id,work_date:today(),crop,work,memo}).select("id,work_date,crop,work,memo").single();
+     if(error){setNotice("영농일지 저장 실패: "+error.message);return;}
+     setEntries([{id:data.id,date:data.work_date,crop:data.crop,work:data.work,memo:data.memo||""},...entries]);
+   }else setEntries([{id:Date.now(),date:today(),crop,work,memo},...entries]);
+   setMemo("");setShow(false);setNotice("영농일지를 저장했어요.");
+ }
+ async function addCattle(){
+   if(!tag.trim())return;
+   if(user&&supabase){
+     const {data,error}=await supabase.from("cattle").insert({user_id:user.id,tag:tag.trim(),kind,birth_date:today(),memo:""}).select("id,tag,kind,birth_date,memo").single();
+     if(error){setNotice("한우 등록 실패: "+error.message);return;}
+     setCattle([{id:data.id,tag:data.tag,kind:data.kind,birth:data.birth_date||"",note:data.memo||""},...cattle]);
+   }else setCattle([{id:Date.now(),tag:tag.trim(),kind,birth:today(),note:""},...cattle]);
+   setTag("");setNotice("한우 개체를 등록했어요.");
+ }
+ async function addMoney(){
+   const v=Number(amount);if(!v||v<0)return;
+   if(user&&supabase){
+     const {data,error}=await supabase.from("farm_transactions").insert({user_id:user.id,transaction_date:today(),transaction_type:txType,category,amount:v,memo}).select("id,transaction_date,transaction_type,category,amount,memo").single();
+     if(error){setNotice("수입·지출 저장 실패: "+error.message);return;}
+     setTransactions([{id:data.id,date:data.transaction_date,type:data.transaction_type,category:data.category,amount:Number(data.amount),memo:data.memo||""},...transactions]);
+   }else setTransactions([{id:Date.now(),date:today(),type:txType,category,amount:v,memo},...transactions]);
+   setAmount("");setMemo("");setNotice("수입·지출을 저장했어요.");
+ }
+ async function logout(){
+   if(!supabase)return;
+   const {error}=await supabase.auth.signOut();
+   if(error)setNotice("로그아웃 실패: "+error.message);
+   else{setUser(null);setCloudReady(false);setNotice("로그아웃했습니다.");}
+ }
  const nav=["홈","영농일지","한우관리","계산기","수입·지출","AI상담"];
- return <main className="app"><header className="top"><div className="brand"><span className="logo">🌱</span><div><b>팜비서</b><small>FARM SECRETARY</small></div></div><div className="headerActions"><span className="date">{today()}</span><a className="loginLink" href="/login">로그인</a></div></header>
- <section className="welcome"><p>농사의 시작부터 수확까지</p><h1>오늘 농장도<br/>팜비서와 함께하세요.</h1><span>기록하고, 계산하고, 더 쉽게 관리하세요.</span></section>
+ return <main className="app"><header className="top"><div className="brand"><span className="logo">🌱</span><div><b>팜비서</b><small>FARM SECRETARY</small></div></div><div className="headerActions"><span className="date">{today()}</span>{user?<button className="loginLink" onClick={logout}>로그아웃</button>:<a className="loginLink" href="/login">로그인</a>}</div></header>
+ <section className="welcome"><p>농사의 시작부터 수확까지</p><h1>오늘 농장도<br/>팜비서와 함께하세요.</h1><span>기록하고, 계산하고, 더 쉽게 관리하세요.</span>{user&&<small className="accountLine">로그인됨 · {user.email}</small>}</section>
+ {!supabase&&<div className="notice">현재 기기 저장 모드입니다. 회원별 온라인 저장은 서버 연결 후 이용할 수 있어요.</div>}
+ {loading&&<div className="notice">농장 자료를 불러오는 중입니다...</div>}
  <nav className="nav">{nav.map(n=><button key={n} className={tab===n?"active":""} onClick={()=>{setTab(n);setNotice("");}}>{n}</button>)}</nav>
  {notice&&<div className="notice" onClick={()=>setNotice("")}>{notice}　×</div>}
  {tab==="홈"&&<><section className="stats"><article><span>영농일지</span><b>{entries.length}건</b><small>누적 기록</small></article><article><span>한우 사육</span><b>{cattle.length}두</b><small>등록 개체</small></article><article><span>이번 기록 수지</span><b className={income-expense>=0?"green":"red"}>{money(income-expense)}</b><small>누적 수입 - 지출</small></article></section><section className="panel"><div className="sectionHead"><h2>빠른 메뉴</h2></div><div className="quick">{[["📝","영농일지"],["🐂","한우관리"],["🧮","계산기"],["💰","수입·지출"],["🤖","AI상담"]].map(([e,n])=><button key={n} onClick={()=>setTab(n)}><span>{e}</span>{n}</button>)}</div></section><section className="panel"><div className="sectionHead"><h2>최근 영농일지</h2><button onClick={()=>setTab("영농일지")}>전체보기 ›</button></div>{entries.length?entries.slice(0,3).map(x=><div className="listrow" key={x.id}><b>{x.crop} · {x.work}</b><small>{x.date}　{x.memo}</small></div>):<p className="empty">아직 기록이 없어요. 첫 영농일지를 작성해보세요.</p>}</section></>}
@@ -31,5 +109,5 @@ export default function Home(){
  {tab==="계산기"&&<section className="panel"><h2>농업 계산기</h2><div className="form"><h3>비료 사용량 계산</h3><p className="hint">면적과 10a(약 302.5평)당 기준량을 입력하세요.</p><label>재배 면적 (평)<input type="number" value={area} onChange={e=>setArea(e.target.value)} placeholder="예: 1000"/></label><label>10a당 비료량 (kg)<input type="number" value={fert} onChange={e=>setFert(e.target.value)} placeholder="예: 20"/></label><button className="primary full" onClick={()=>setFertResult(Number(area)>0&&Number(fert)>=0?Number(area)*Number(fert)/302.5:null)}>계산하기</button>{fertResult!==null&&<div className="result">필요 비료량 <b>{fertResult.toFixed(1)} kg</b></div>}</div><p className="warning">※ 입력한 기준량에 따른 단순 계산입니다. 실제 시비량은 토양검정·작물·비료 성분과 제품 표시사항을 확인하세요.</p></section>}
  {tab==="수입·지출"&&<section className="panel"><h2>농장 수입·지출</h2><div className="stats two"><article><span>수입</span><b className="green">{money(income)}</b></article><article><span>지출</span><b className="red">{money(expense)}</b></article></div><div className="form"><div className="toggle"><button className={txType==="지출"?"selected":""} onClick={()=>setTxType("지출")}>지출</button><button className={txType==="수입"?"selected":""} onClick={()=>setTxType("수입")}>수입</button></div><label>항목<input value={category} onChange={e=>setCategory(e.target.value)} placeholder="예: 사료비, 벼 판매"/></label><label>금액 (원)<input type="number" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="금액 입력"/></label><label>메모<input value={memo} onChange={e=>setMemo(e.target.value)}/></label><button className="primary full" onClick={addMoney}>내역 저장</button></div>{transactions.map(x=><div className="listrow moneyrow" key={x.id}><div><b>{x.category}</b><small>{x.date} · {x.memo}</small></div><strong className={x.type==="수입"?"green":"red"}>{x.type==="수입"?"+":"-"}{money(x.amount)}</strong></div>)}</section>}
  {tab==="AI상담"&&<section className="panel"><h2>AI 농업 상담</h2><p className="hint">벼 병해충, 한우 사양, 농자재 사용법 등을 질문할 수 있는 상담 화면입니다.</p><div className="chatIntro">🤖<b>팜비서 AI 상담</b><span>질문을 입력하면 상담 준비를 도와드려요.</span></div><button className="primary full" onClick={()=>setNotice("AI 상담 연결은 다음 개발 단계에서 API 설정 후 활성화됩니다.")}>AI 상담 연결 준비</button><p className="warning">현재는 화면 시제품입니다. 실제 병해충 진단·농약 추천 AI는 검증된 데이터와 전문 API 연결 후 제공됩니다.</p></section>}
- <footer>팜비서 v0.2 · 농업 정보는 지역·품종·재배 조건에 따라 달라질 수 있습니다.</footer></main>;
+ <footer>팜비서 v0.3 · 농업 정보는 지역·품종·재배 조건에 따라 달라질 수 있습니다.</footer></main>;
 }
