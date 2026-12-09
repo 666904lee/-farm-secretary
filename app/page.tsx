@@ -30,7 +30,7 @@ export default function Home(){
    setEntries((diaryRes.data||[]).map((x:any)=>({id:x.id,date:x.work_date,crop:x.crop,work:x.work,memo:x.memo||""})));
    setCattle((cattleRes.data||[]).map((x:any)=>({id:x.id,tag:x.tag,kind:x.kind,birth:x.birth_date||"",note:x.memo||""})));
    setTransactions((moneyRes.data||[]).map((x:any)=>({id:x.id,date:x.transaction_date,type:x.transaction_type,category:x.category,amount:Number(x.amount),memo:x.memo||""})));
-   setCloudReady(true);setLoading(false);
+   setLoading(false);
  }
 
  useEffect(()=>{
@@ -57,8 +57,8 @@ export default function Home(){
  },[]);
 
  useEffect(()=>{if(authResolved&&!user){localStorage.setItem("fs-entries",JSON.stringify(entries));}},[entries,user,authResolved]);
- useEffect(()=>{if(!user){localStorage.setItem("fs-cattle",JSON.stringify(cattle));}},[cattle,user,authResolved]);
- useEffect(()=>{if(!user){localStorage.setItem("fs-money",JSON.stringify(transactions));}},[transactions,user,authResolved]);
+ useEffect(()=>{if(authResolved&&!user){localStorage.setItem("fs-cattle",JSON.stringify(cattle));}},[cattle,user,authResolved]);
+ useEffect(()=>{if(authResolved&&!user){localStorage.setItem("fs-money",JSON.stringify(transactions));}},[transactions,user,authResolved]);
 
  const income=useMemo(()=>transactions.filter(x=>x.type==="수입").reduce((a,b)=>a+b.amount,0),[transactions]);
  const expense=useMemo(()=>transactions.filter(x=>x.type==="지출").reduce((a,b)=>a+b.amount,0),[transactions]);
