@@ -57,8 +57,8 @@ export default function Home(){
  },[]);
 
  useEffect(()=>{if(!supabase&&authResolved){localStorage.setItem("fs-entries",JSON.stringify(entries));}},[entries,user,authResolved]);
- useEffect(()=>{if(authResolved&&!user){localStorage.setItem("fs-cattle",JSON.stringify(cattle));}},[cattle,user,authResolved]);
- useEffect(()=>{if(authResolved&&!user){localStorage.setItem("fs-money",JSON.stringify(transactions));}},[transactions,user,authResolved]);
+ useEffect(()=>{if(!supabase&&authResolved){localStorage.setItem("fs-cattle",JSON.stringify(cattle));}},[cattle,user,authResolved]);
+ useEffect(()=>{if(!supabase&&authResolved){localStorage.setItem("fs-money",JSON.stringify(transactions));}},[transactions,user,authResolved]);
 
  const income=useMemo(()=>transactions.filter(x=>x.type==="수입").reduce((a,b)=>a+b.amount,0),[transactions]);
  const expense=useMemo(()=>transactions.filter(x=>x.type==="지출").reduce((a,b)=>a+b.amount,0),[transactions]);
