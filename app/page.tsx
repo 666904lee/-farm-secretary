@@ -56,7 +56,7 @@ export default function Home(){
    return ()=>{active=false;subscription.unsubscribe();};
  },[]);
 
- useEffect(()=>{if(authResolved&&!user){localStorage.setItem("fs-entries",JSON.stringify(entries));}},[entries,user,authResolved]);
+ useEffect(()=>{if(!supabase&&authResolved){localStorage.setItem("fs-entries",JSON.stringify(entries));}},[entries,user,authResolved]);
  useEffect(()=>{if(authResolved&&!user){localStorage.setItem("fs-cattle",JSON.stringify(cattle));}},[cattle,user,authResolved]);
  useEffect(()=>{if(authResolved&&!user){localStorage.setItem("fs-money",JSON.stringify(transactions));}},[transactions,user,authResolved]);
 
