@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 type Entry = { id:number; date:string; crop:string; work:string; memo:string };
 type Cattle = { id:number; tag:string; kind:string; birth:string; note:string };
 type Money = { id:number; date:string; type:"수입"|"지출"; category:string; amount:number; memo:string };
-const today = () => new Date().toISOString().slice(0,10);
+const today = () => { const d=new Date(); const y=d.getFullYear(); const m=String(d.getMonth()+1).padStart(2,"0"); const day=String(d.getDate()).padStart(2,"0"); return `${y}-${m}-${day}`; };
 const money = (n:number) => new Intl.NumberFormat("ko-KR").format(n)+"원";
 const seedEntries:Entry[]=[{id:1,date:today(),crop:"벼",work:"논 상태 확인",memo:"생육 및 병해충 여부 점검"}];
 export default function Home(){
@@ -21,7 +21,7 @@ export default function Home(){
  function addCattle(){if(!tag.trim())return;setCattle([{id:Date.now(),tag,kind,birth:today(),note:""},...cattle]);setTag("");setNotice("한우 개체를 등록했어요.");}
  function addMoney(){const v=Number(amount);if(!v||v<0)return;setTransactions([{id:Date.now(),date:today(),type:txType,category,amount:v,memo},...transactions]);setAmount("");setMemo("");setNotice("수입·지출을 저장했어요.");}
  const nav=["홈","영농일지","한우관리","계산기","수입·지출","AI상담"];
- return <main className="app"><header className="top"><div className="brand"><span className="logo">🌱</span><div><b>팜비서</b><small>FARM SECRETARY</small></div></div><span className="date">{today()}</span></header>
+ return <main className="app"><header className="top"><div className="brand"><span className="logo">🌱</span><div><b>팜비서</b><small>FARM SECRETARY</small></div></div><div className="headerActions"><span className="date">{today()}</span><a className="loginLink" href="/login">로그인</a></div></header>
  <section className="welcome"><p>농사의 시작부터 수확까지</p><h1>오늘 농장도<br/>팜비서와 함께하세요.</h1><span>기록하고, 계산하고, 더 쉽게 관리하세요.</span></section>
  <nav className="nav">{nav.map(n=><button key={n} className={tab===n?"active":""} onClick={()=>{setTab(n);setNotice("");}}>{n}</button>)}</nav>
  {notice&&<div className="notice" onClick={()=>setNotice("")}>{notice}　×</div>}
