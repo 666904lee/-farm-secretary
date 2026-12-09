@@ -14,7 +14,7 @@ export default function Home(){
  const [crop,setCrop]=useState("벼"),[work,setWork]=useState("논 상태 확인"),[memo,setMemo]=useState("");
  const [tag,setTag]=useState(""),[kind,setKind]=useState("송아지"),[amount,setAmount]=useState(""),[category,setCategory]=useState("농자재"),[txType,setTxType]=useState<"수입"|"지출">("지출");
  const [area,setArea]=useState(""),[fert,setFert]=useState(""),[fertResult,setFertResult]=useState<number|null>(null);
- const [user,setUser]=useState<User|null>(null),[cloudReady,setCloudReady]=useState(false),[loading,setLoading]=useState(true);
+ const [user,setUser]=useState<User|null>(null),[authResolved,setAuthResolved]=useState(false),[loading,setLoading]=useState(true);
  const supabase=getSupabaseBrowserClient();
 
  async function loadCloudData(userId:string){
@@ -37,17 +37,16 @@ export default function Home(){
    let active=true;
    if(!supabase){
      try{setEntries(JSON.parse(localStorage.getItem("fs-entries")||"[]"));setCattle(JSON.parse(localStorage.getItem("fs-cattle")||"[]"));setTransactions(JSON.parse(localStorage.getItem("fs-money")||"[]"));}catch{}
-     setLoading(false);
+     setLoading(false);setAuthResolved(true);
      return;
    }
    const applySession=async(sessionUser:User|null)=>{
      if(!active)return;
      setUser(sessionUser);
-     if(sessionUser){await loadCloudData(sessionUser.id);}
+     if(sessionUser){await loadCloudData(sessionUser.id);setAuthResolved(true);}
      else{
-       setCloudReady(false);
        try{setEntries(JSON.parse(localStorage.getItem("fs-entries")||"[]"));setCattle(JSON.parse(localStorage.getItem("fs-cattle")||"[]"));setTransactions(JSON.parse(localStorage.getItem("fs-money")||"[]"));}catch{}
-       setLoading(false);
+       setLoading(false);setAuthResolved(true);
      }
    };
    supabase.auth.getSession().then(({data})=>applySession(data.session?.user||null));
@@ -57,9 +56,9 @@ export default function Home(){
    return ()=>{active=false;subscription.unsubscribe();};
  },[]);
 
- useEffect(()=>{if(!user){localStorage.setItem("fs-entries",JSON.stringify(entries));}},[entries,user]);
- useEffect(()=>{if(!user){localStorage.setItem("fs-cattle",JSON.stringify(cattle));}},[cattle,user]);
- useEffect(()=>{if(!user){localStorage.setItem("fs-money",JSON.stringify(transactions));}},[transactions,user]);
+ useEffect(()=>{if(authResolved&&!user){localStorage.setItem("fs-entries",JSON.stringify(entries));}},[entries,user,authResolved]);
+ useEffect(()=>{if(!user){localStorage.setItem("fs-cattle",JSON.stringify(cattle));}},[cattle,user,authResolved]);
+ useEffect(()=>{if(!user){localStorage.setItem("fs-money",JSON.stringify(transactions));}},[transactions,user,authResolved]);
 
  const income=useMemo(()=>transactions.filter(x=>x.type==="수입").reduce((a,b)=>a+b.amount,0),[transactions]);
  const expense=useMemo(()=>transactions.filter(x=>x.type==="지출").reduce((a,b)=>a+b.amount,0),[transactions]);
@@ -94,7 +93,7 @@ export default function Home(){
    if(!supabase)return;
    const {error}=await supabase.auth.signOut();
    if(error)setNotice("로그아웃 실패: "+error.message);
-   else{setUser(null);setCloudReady(false);setNotice("로그아웃했습니다.");}
+   else{setUser(null);setNotice("로그아웃했습니다.");}
  }
  const nav=["홈","영농일지","한우관리","계산기","수입·지출","AI상담"];
  return <main className="app"><header className="top"><div className="brand"><span className="logo">🌱</span><div><b>팜비서</b><small>FARM SECRETARY</small></div></div><div className="headerActions"><span className="date">{today()}</span>{user?<button className="loginLink" onClick={logout}>로그아웃</button>:<a className="loginLink" href="/login">로그인</a>}</div></header>
