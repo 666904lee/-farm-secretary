@@ -1,33 +1,38 @@
-# 팜비서 (Farm Secretary) v0.3
+# 팜비서 (Farm Secretary)
 
-농업인 여러 명이 각자 계정을 만들어 사용하는 모바일 우선 농장 관리 서비스의 MVP입니다.
+농업인의 영농일지, 한우 개체, 농장 수입·지출을 관리하는 모바일 우선 웹앱입니다.
 
-## 현재 화면 기능
+## 현재 기능
 - 홈 대시보드
-- 영농일지 등록
+- 영농일지 기록
 - 한우 개체 등록
-- 비료량 계산기
+- 비료 사용량 계산기
 - 농장 수입·지출 기록
-- AI 상담 화면(실제 AI 연결 전 단계)
+- AI 농업 상담 화면(실제 AI 연결 전)
 
-## 멀티유저 기반 추가
-- Supabase용 개인 프로필·영농일지·한우·수입지출 테이블
-- 모든 농장 데이터 테이블에 Row Level Security(RLS) 적용
-- 각 데이터는 로그인 사용자 본인(user_id)만 읽고 쓰도록 정책 설정
-- 신규 가입 시 개인 프로필 자동 생성 트리거
+## 개발 진행
+- [x] Supabase 브라우저 클라이언트 기본 모듈
+- [x] 이메일/비밀번호 로그인 화면
+- [x] 이메일/비밀번호 회원가입 화면
+- [x] 가입 시 표시 이름을 사용자 메타데이터로 전달
+- [ ] Supabase 프로젝트 생성 및 환경변수 연결
+- [ ] 로그인 필수 접근 제어
+- [ ] localStorage 데이터를 Supabase 계정별 DB 저장으로 이전
+- [ ] 다중 사용자 RLS 검증
+- [ ] 모바일 설치(PWA) 및 실기기 테스트
 
-## Supabase 연결 준비
-1. Supabase에서 새 프로젝트를 만듭니다.
+## Supabase 설정
+1. Supabase에서 프로젝트를 생성합니다.
 2. SQL Editor에서 `supabase/schema.sql` 전체를 실행합니다.
-3. 프로젝트의 Project URL과 anon/publishable key를 환경변수로 설정합니다.
-4. `.env.example`을 참고해 로컬 환경에 `.env.local` 파일을 만들고 값을 입력합니다.
+3. 프로젝트의 Project URL과 anon/publishable key를 배포 환경변수로 등록합니다.
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+4. 서비스 역할 키(service_role)는 브라우저 환경변수에 절대 넣지 않습니다.
 
-필요한 환경변수:
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+## 로컬 실행
+```bash
+npm install
+npm run dev
+```
 
-## 실행
-`npm install` 후 `npm run dev`를 실행합니다.
-
-## 현재 한계
-현재 앱 화면의 영농일지·한우·수입지출 저장은 아직 브라우저 localStorage 기반입니다. Supabase 테이블과 보안 정책은 준비했지만, 회원가입/로그인 화면 및 실제 클라우드 저장 연결은 다음 단계에서 구현해야 합니다. 따라서 아직 다른 회원이 실제로 가입해 함께 사용하는 서비스로 공개할 단계는 아닙니다.
+로그인/회원가입 화면은 Supabase 환경변수가 있어야 실제 인증 요청을 보냅니다. 계정별 데이터 보호는 인증 접근 제어와 DB 연동을 완료한 뒤 검증해야 합니다.
