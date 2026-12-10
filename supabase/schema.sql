@@ -89,8 +89,6 @@ create table if not exists public.cattle_weight_records (
 );
 
 alter table public.cattle_weight_records enable row level security;
-alter table public.cattle_feed_records enable row level security;
-alter table public.cattle_vaccination_reminders enable row level security;
 
 drop policy if exists "cattle weight owner only" on public.cattle_weight_records;
 create policy "cattle weight owner only" on public.cattle_weight_records
