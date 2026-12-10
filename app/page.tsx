@@ -463,6 +463,16 @@ export default function Home(){
    if(error)setNotice("로그아웃 실패: "+error.message);
    else{setUser(null);setNotice("로그아웃했습니다.");}
  }
+ if(supabase&&authResolved&&!user){
+   return <main className="app" style={{maxWidth:520,margin:"0 auto",padding:24}}>
+     <header className="top"><div className="brand"><span className="logo">🌱</span><div><b>팜비서</b><small>FARM SECRETARY</small></div></div></header>
+     <section className="panel" style={{marginTop:32,textAlign:"center"}}>
+       <h1>내 농장에 로그인하세요</h1>
+       <p className="hint">농장별 기록을 안전하게 관리하려면 로그인 또는 회원가입이 필요합니다.</p>
+       <a className="primary full" href="/login" style={{display:"block",textDecoration:"none",padding:14,borderRadius:10}}>로그인 · 농업인 회원가입</a>
+     </section>
+   </main>;
+ }
  const primaryNav=["홈","영농일지","한우관리","수입·지출"];
  const extraNav=["농자재사용","계산기","판매관리","작업일정","월별계획","경영보고서","자료백업","AI상담"];
  return <main className="app"><header className="top"><div className="brand"><span className="logo">🌱</span><div><b>팜비서</b><small>FARM SECRETARY</small></div></div><div className="headerActions"><span className="date">{today()}</span>{user?<button className="loginLink" onClick={logout}>로그아웃</button>:<a className="loginLink" href="/login">로그인</a>}</div></header>
