@@ -45,8 +45,12 @@ export default function Home(){
      setUser(sessionUser);
      if(sessionUser){await loadCloudData(sessionUser.id);setAuthResolved(true);}
      else{
-       try{setEntries(JSON.parse(localStorage.getItem("fs-entries")||"[]"));setCattle(JSON.parse(localStorage.getItem("fs-cattle")||"[]"));setTransactions(JSON.parse(localStorage.getItem("fs-money")||"[]"));}catch{}
-       setLoading(false);setAuthResolved(true);
+       // Supabase가 설정된 서비스에서는 로그아웃 상태에 이전 계정의 자료를 남기지 않습니다.
+       setEntries([]);
+       setCattle([]);
+       setTransactions([]);
+       setLoading(false);
+       setAuthResolved(true);
      }
    };
    supabase.auth.getSession().then(({data})=>applySession(data.session?.user||null));
