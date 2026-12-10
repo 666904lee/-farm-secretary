@@ -74,7 +74,11 @@ Supabase Authentication에서 이메일 로그인을 활성화합니다. 이메�
 
 참고: [농촌진흥청 국립축산과학원 한우 사육 100문 100답](https://www.nias.go.kr/front/soboarddown.do?boardSeqNum=492&cmCode=M090814145857563&fileSeqNum=500), [한우 거세우의 도체형질 및 생산비를 고려한 최적 출하월령 추정(2024)](https://www.kci.go.kr/kciportal/landing/article.kci?arti_id=ART003083835).
 
-## 12. 데이터 접근 보안 확인
+## 12. 농산물 판매·미수금 관리 데이터베이스 업데이트
+
+기존 Supabase 프로젝트에서 농산물 판매 기록 기능을 사용하려면 SQL Editor에서 `supabase/migrations/011_produce_sales.sql`을 실행해야 합니다. 새 프로젝트는 최신 `supabase/schema.sql`에 `produce_sales` 테이블과 사용자별 RLS 정책이 포함되어 있습니다. 판매일, 고객, 품목, 수량, 단가, 총액, 수금액을 저장하며 미수금은 총액에서 수금액을 뺀 값으로 관리합니다.
+
+## 13. 데이터 접근 보안 확인
 
 `supabase/schema.sql`은 농장 프로필, 영농일지, 한우, 한우 건강·체중·예방접종·사료 급여 이력, 수입·지출 테이블에 RLS를 활성화하고 `auth.uid()`와 소유자 ID가 일치하는 행만 접근하도록 정책을 설정합니다.
 
@@ -84,7 +88,7 @@ Supabase Authentication에서 이메일 로그인을 활성화합니다. 이메�
 - 로그아웃 후에는 이전 사용자의 클라우드 자료가 노출되지 않는지
 - 브라우저 개발자 도구에서 service_role 키가 노출되지 않는지
 
-## 13. 현재 알려진 제한
+## 14. 현재 알려진 제한
 
 - 로그인/회원가입 UI와 Supabase 브라우저 클라이언트는 구현되어 있습니다.
 - 영농일지, 한우, 한우 건강·체중·예방접종·사료 급여 이력, 수입·지출의 Supabase 읽기/쓰기 코드가 있습니다.
