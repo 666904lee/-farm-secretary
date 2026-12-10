@@ -165,7 +165,8 @@ export default function Home(){
    return tips.slice(0,4);
  },[paddyArea,cropSeasons,cattle,feedRecords,inputRecords,farmOverview.openReceivables,farmTasks]);
  async function restoreFarmBackup(event:ChangeEvent<HTMLInputElement>){
-   const file=event.currentTarget.files?.[0];
+   const input=event.currentTarget;
+   const file=input.files?.[0];
    if(!file)return;
    try{
     if(supabase){setNotice("현재 클라우드 계정의 자료 복원은 아직 지원하지 않습니다. 백업 파일은 보관만 해주세요.");return;}
@@ -180,7 +181,7 @@ export default function Home(){
     localStorage.setItem("fs-farm-profile",JSON.stringify({farm_name:profile.farmName||"",region:profile.farmRegion||"",paddy_area_pyeong:profile.paddyArea??"",field_area_pyeong:profile.fieldArea??"",cattle_count:profile.cattleCount??""}));
     setNotice("백업 자료를 복원했습니다. 주요 메뉴에서 기록이 잘 들어왔는지 확인하세요.");
    }catch(error){setNotice(error instanceof Error?error.message:"백업 파일을 읽지 못했습니다.");}
-   finally{event.currentTarget.value="";}
+   finally{input.value="";}
  }
  function downloadFarmBackup(){
    const backup={app:"팜비서",formatVersion:1,exportedAt:new Date().toISOString(),farmProfile:{farmName,farmRegion,paddyArea,fieldArea,cattleCount:farmCattleCount},records:{diary:entries,cattle,transactions,healthRecords,weightRecords,vaccineReminders,feedRecords,cattleExpenses,cropSeasons,produceSales,farmTasks,inputRecords}};
