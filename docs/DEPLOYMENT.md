@@ -18,6 +18,12 @@
 
 Supabase Authentication에서 이메일 로그인을 활성화합니다. 이메일 인증을 사용하는 경우 Site URL과 Redirect URL에 실제 배포 도메인을 등록합니다. 테스트 중 인증 메일이 오지 않으면 Supabase의 SMTP/이메일 발송 설정을 확인합니다.
 
+## 3. 한우 관리 기능 업데이트
+
+기존 Supabase 프로젝트를 이미 운영 중이라면 SQL Editor에서 `supabase/migrations/002_cattle_management.sql` 파일의 내용을 실행하세요. 새 프로젝트는 `supabase/schema.sql`을 실행한 뒤 동일한 마이그레이션도 실행하면 됩니다.
+
+추가된 항목은 출생일, 성별, 체중(kg), 백신·질병 메모, 출하 예정일입니다. 출생일은 실제 출생일을 직접 입력하며, 입력하지 않으면 월령을 표시하지 않습니다.
+
 ## 3. 데이터 접근 보안 확인
 
 `supabase/schema.sql`은 농장 프로필, 영농일지, 한우, 수입·지출 테이블에 RLS를 활성화하고 `auth.uid()`와 소유자 ID가 일치하는 행만 접근하도록 정책을 설정합니다.
