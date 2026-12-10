@@ -27,6 +27,10 @@ create table if not exists public.cattle (
   tag text not null,
   kind text not null default '송아지',
   birth_date date,
+  sex text,
+  weight_kg numeric(7,1) check (weight_kg is null or weight_kg > 0),
+  vaccination_note text not null default '',
+  expected_sale_date date,
   memo text not null default '',
   created_at timestamptz not null default now(),
   unique(user_id, tag)
