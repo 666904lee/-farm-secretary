@@ -42,6 +42,8 @@ export default function Home(){
  async function loadCloudData(userId:string){
    if(!supabase) return;
    setLoading(true);
+   // 계정 전환 중 이전 농장의 프로필이 잠시라도 노출되지 않도록 먼저 비웁니다.
+   setFarmName("");setFarmRegion("");setPaddyArea("");setFieldArea("");setFarmCattleCount("");
    const profileRes=await supabase.from("farm_profiles").select("farm_name,region,paddy_area_pyeong,field_area_pyeong,cattle_count").eq("id",userId).maybeSingle();
    if(profileRes.data){setFarmName(profileRes.data.farm_name||"");setFarmRegion(profileRes.data.region||"");setPaddyArea(profileRes.data.paddy_area_pyeong==null?"":String(profileRes.data.paddy_area_pyeong));setFieldArea(profileRes.data.field_area_pyeong==null?"":String(profileRes.data.field_area_pyeong));setFarmCattleCount(profileRes.data.cattle_count==null?"":String(profileRes.data.cattle_count));}
    const [diaryRes,cattleRes,moneyRes,healthRes,weightRes,vaccineRes,feedRes,expenseRes,cropRes,salesRes,tasksRes,inputRes]=await Promise.all([
@@ -58,7 +60,7 @@ export default function Home(){
      supabase.from("farm_tasks").select("id,title,due_date,category,memo,completed").eq("user_id",userId).order("due_date",{ascending:true}),
       supabase.from("farm_input_records").select("id,applied_on,field_name,crop_name,input_type,product_name,quantity,unit,area_pyeong,target,memo").eq("user_id",userId).order("applied_on",{ascending:false})
    ]);
-   const error=diaryRes.error||cattleRes.error||moneyRes.error||healthRes.error||weightRes.error||vaccineRes.error||feedRes.error||expenseRes.error||cropRes.error||salesRes.error||tasksRes.error||inputRes.error;
+   const error=profileRes.error||diaryRes.error||cattleRes.error||moneyRes.error||healthRes.error||weightRes.error||vaccineRes.error||feedRes.error||expenseRes.error||cropRes.error||salesRes.error||tasksRes.error||inputRes.error;
    if(error){setNotice("서버 자료를 불러오지 못했습니다: "+error.message);setLoading(false);return;}
    setEntries((diaryRes.data||[]).map((x:any)=>({id:x.id,date:x.work_date,crop:x.crop,work:x.work,memo:x.memo||""})));
    setCattle((cattleRes.data||[]).map((x:any)=>({id:x.id,tag:x.tag,kind:x.kind,birth:x.birth_date||"",sex:x.sex||"미선택",weight:x.weight_kg===null?null:Number(x.weight_kg),vaccination:x.vaccination_note||"",saleDate:x.expected_sale_date||"",purchaseCost:Number(x.purchase_cost||0),expectedSalePrice:Number(x.expected_sale_price||0),actualSaleDate:x.actual_sale_date||"",actualSalePrice:x.actual_sale_price===null||x.actual_sale_price===undefined?null:Number(x.actual_sale_price),note:x.memo||""})));
@@ -89,6 +91,7 @@ export default function Home(){
      if(sessionUser){await loadCloudData(sessionUser.id);setAuthResolved(true);}
      else{
        // Supabase가 설정된 서비스에서는 로그아웃 상태에 이전 계정의 자료를 남기지 않습니다.
+       setFarmName("");setFarmRegion("");setPaddyArea("");setFieldArea("");setFarmCattleCount("");
        setEntries([]);
        setCattle([]);
        setTransactions([]);
