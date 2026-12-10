@@ -154,3 +154,8 @@ npm run dev
 기존 Supabase 프로젝트는 SQL Editor에서 `supabase/migrations/013_farm_input_records.sql`을 실행해야 합니다. 신규 프로젝트는 최신 `supabase/schema.sql`을 적용합니다. 테이블은 사용자별 RLS 정책을 적용합니다.
 
 이 기능은 사용 이력 보관용입니다. 제품별 사용량·희석배수·적용 작물·수확 전 안전사용기한을 자동 추천하거나 판정하지 않습니다. 농약은 반드시 최신 제품 라벨과 등록 정보를 확인하고, 보호구 및 안전사용기준을 준수하세요.
+
+
+## 회원가입 시 농장 프로필 등록
+
+회원가입 화면에서 이름 또는 농장주명은 기본 표시 이름으로 사용하고, 농장 이름과 농장 지역은 선택 입력할 수 있습니다. 예: 행복농장, 충북 음성군 삼성면. 입력값은 Supabase Auth 사용자 메타데이터로 전달되고 `handle_new_user()` 트리거가 `farm_profiles`에 자동 저장합니다. 기존 Supabase 프로젝트는 SQL Editor에서 `supabase/migrations/014_signup_farm_profile.sql`을 실행해야 합니다. 신규 프로젝트는 최신 `supabase/schema.sql`을 적용하면 됩니다. 농장명·지역은 회원가입 편의를 위한 프로필 정보이며, 주소 검증이나 농업경영체 등록 여부를 확인하는 기능은 아닙니다.
