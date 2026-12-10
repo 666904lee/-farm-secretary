@@ -4,15 +4,16 @@ import type { User } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "../lib/supabase/client";
 
 type Entry = { id: string | number; date: string; crop: string; work: string; memo: string };
-type CattleItem = { id: string | number; tag: string; kind: string; birth: string; note: string };
+type CattleItem = { id: string | number; tag: string; kind: string; birth: string; sex: string; weight: number | null; vaccination: string; saleDate: string; note: string };
 type Money = { id: string | number; date: string; type: "수입" | "지출"; category: string; amount: number; memo: string };
 const today = () => { const d=new Date(); const y=d.getFullYear(); const m=String(d.getMonth()+1).padStart(2,"0"); const day=String(d.getDate()).padStart(2,"0"); return `${y}-${m}-${day}`; };
 const money = (n:number) => new Intl.NumberFormat("ko-KR").format(n)+"원";
+const ageText = (birth:string) => { if(!birth)return "출생일 미입력"; const b=new Date(birth+"T00:00:00"); if(Number.isNaN(b.getTime())||b>new Date())return "월령 확인 불가"; const now=new Date(); let months=(now.getFullYear()-b.getFullYear())*12+now.getMonth()-b.getMonth(); if(now.getDate()<b.getDate())months--; return months<0?"월령 확인 불가":`월령 ${months}개월`; };
 
 export default function Home(){
  const [tab,setTab]=useState("홈"),[entries,setEntries]=useState<Entry[]>([]),[cattle,setCattle]=useState<CattleItem[]>([]),[transactions,setTransactions]=useState<Money[]>([]),[show,setShow]=useState(false),[notice,setNotice]=useState("");
  const [crop,setCrop]=useState("벼"),[work,setWork]=useState("논 상태 확인"),[memo,setMemo]=useState("");
- const [tag,setTag]=useState(""),[kind,setKind]=useState("송아지"),[amount,setAmount]=useState(""),[category,setCategory]=useState("농자재"),[txType,setTxType]=useState<"수입"|"지출">("지출");
+ const [tag,setTag]=useState(""),[kind,setKind]=useState("송아지"),[birth,setBirth]=useState(""),[sex,setSex]=useState("미선택"),[weight,setWeight]=useState(""),[vaccination,setVaccination]=useState(""),[saleDate,setSaleDate]=useState(""),[amount,setAmount]=useState(""),[category,setCategory]=useState("농자재"),[txType,setTxType]=useState<"수입"|"지출">("지출");
  const [area,setArea]=useState(""),[fert,setFert]=useState(""),[fertResult,setFertResult]=useState<number|null>(null);
  const [user,setUser]=useState<User|null>(null),[authResolved,setAuthResolved]=useState(false),[loading,setLoading]=useState(true);
  const supabase=getSupabaseBrowserClient();
@@ -22,13 +23,13 @@ export default function Home(){
    setLoading(true);
    const [diaryRes,cattleRes,moneyRes]=await Promise.all([
      supabase.from("farm_diaries").select("id,work_date,crop,work,memo").eq("user_id",userId).order("work_date",{ascending:false}),
-     supabase.from("cattle").select("id,tag,kind,birth_date,memo").eq("user_id",userId).order("created_at",{ascending:false}),
+     supabase.from("cattle").select("id,tag,kind,birth_date,sex,weight_kg,vaccination_note,expected_sale_date,memo").eq("user_id",userId).order("created_at",{ascending:false}),
      supabase.from("farm_transactions").select("id,transaction_date,transaction_type,category,amount,memo").eq("user_id",userId).order("transaction_date",{ascending:false})
    ]);
    const error=diaryRes.error||cattleRes.error||moneyRes.error;
    if(error){setNotice("서버 자료를 불러오지 못했습니다: "+error.message);setLoading(false);return;}
    setEntries((diaryRes.data||[]).map((x:any)=>({id:x.id,date:x.work_date,crop:x.crop,work:x.work,memo:x.memo||""})));
-   setCattle((cattleRes.data||[]).map((x:any)=>({id:x.id,tag:x.tag,kind:x.kind,birth:x.birth_date||"",note:x.memo||""})));
+   setCattle((cattleRes.data||[]).map((x:any)=>({id:x.id,tag:x.tag,kind:x.kind,birth:x.birth_date||"",sex:x.sex||"미선택",weight:x.weight_kg===null?null:Number(x.weight_kg),vaccination:x.vaccination_note||"",saleDate:x.expected_sale_date||"",note:x.memo||""})));
    setTransactions((moneyRes.data||[]).map((x:any)=>({id:x.id,date:x.transaction_date,type:x.transaction_type,category:x.category,amount:Number(x.amount),memo:x.memo||""})));
    setLoading(false);
  }
@@ -76,13 +77,16 @@ export default function Home(){
    setMemo("");setShow(false);setNotice("영농일지를 저장했어요.");
  }
  async function addCattle(){
-   if(!tag.trim())return;
+   if(!tag.trim()){setNotice("개체번호를 입력해 주세요.");return;}
+   const weightValue=weight.trim()?Number(weight):null;
+   if(weightValue!==null&&(!Number.isFinite(weightValue)||weightValue<=0)){setNotice("체중은 0보다 큰 숫자로 입력해 주세요.");return;}
+   const item={tag:tag.trim(),kind,birth,sex,weight:weightValue,vaccination,saleDate,note:""};
    if(user&&supabase){
-     const {data,error}=await supabase.from("cattle").insert({user_id:user.id,tag:tag.trim(),kind,birth_date:today(),memo:""}).select("id,tag,kind,birth_date,memo").single();
-     if(error){setNotice("한우 등록 실패: "+error.message);return;}
-     setCattle([{id:data.id,tag:data.tag,kind:data.kind,birth:data.birth_date||"",note:data.memo||""},...cattle]);
-   }else setCattle([{id:Date.now(),tag:tag.trim(),kind,birth:today(),note:""},...cattle]);
-   setTag("");setNotice("한우 개체를 등록했어요.");
+     const {data,error}=await supabase.from("cattle").insert({user_id:user.id,tag:item.tag,kind,birth_date:birth||null,sex:sex==="미선택"?null:sex,weight_kg:weightValue,vaccination_note:vaccination,expected_sale_date:saleDate||null,memo:""}).select("id,tag,kind,birth_date,sex,weight_kg,vaccination_note,expected_sale_date,memo").single();
+     if(error){setNotice("한우 등록 실패: "+error.message+" (한우 관리용 SQL 업데이트가 필요할 수 있어요.)");return;}
+     setCattle([{id:data.id,tag:data.tag,kind:data.kind,birth:data.birth_date||"",sex:data.sex||"미선택",weight:data.weight_kg===null?null:Number(data.weight_kg),vaccination:data.vaccination_note||"",saleDate:data.expected_sale_date||"",note:data.memo||""},...cattle]);
+   }else setCattle([{id:Date.now(),...item},...cattle]);
+   setTag("");setBirth("");setSex("미선택");setWeight("");setVaccination("");setSaleDate("");setNotice("한우 개체를 등록했어요.");
  }
  async function addMoney(){
    const v=Number(amount);if(!v||v<0)return;
@@ -108,7 +112,7 @@ export default function Home(){
  {notice&&<div className="notice" onClick={()=>setNotice("")}>{notice}　×</div>}
  {tab==="홈"&&<><section className="stats"><article><span>영농일지</span><b>{entries.length}건</b><small>누적 기록</small></article><article><span>한우 사육</span><b>{cattle.length}두</b><small>등록 개체</small></article><article><span>이번 기록 수지</span><b className={income-expense>=0?"green":"red"}>{money(income-expense)}</b><small>누적 수입 - 지출</small></article></section><section className="panel"><div className="sectionHead"><h2>빠른 메뉴</h2></div><div className="quick">{[["📝","영농일지"],["🐂","한우관리"],["🧮","계산기"],["💰","수입·지출"],["🤖","AI상담"]].map(([e,n])=><button key={n} onClick={()=>setTab(n)}><span>{e}</span>{n}</button>)}</div></section><section className="panel"><div className="sectionHead"><h2>최근 영농일지</h2><button onClick={()=>setTab("영농일지")}>전체보기 ›</button></div>{entries.length?entries.slice(0,3).map(x=><div className="listrow" key={x.id}><b>{x.crop} · {x.work}</b><small>{x.date}　{x.memo}</small></div>):<p className="empty">아직 기록이 없어요. 첫 영농일지를 작성해보세요.</p>}</section></>}
  {tab==="영농일지"&&<section className="panel"><div className="sectionHead"><h2>영농일지</h2><button className="primary" onClick={()=>setShow(!show)}>＋ 기록하기</button></div>{show&&<div className="form"><label>작물<select value={crop} onChange={e=>setCrop(e.target.value)}><option>벼</option><option>콩</option><option>깨</option><option>고추</option><option>기타</option></select></label><label>작업 내용<input value={work} onChange={e=>setWork(e.target.value)} /></label><label>메모<textarea value={memo} onChange={e=>setMemo(e.target.value)} /></label><button className="primary full" onClick={addEntry}>저장하기</button></div>}{entries.map(x=><div className="listrow" key={x.id}><b>{x.crop} · {x.work}</b><small>{x.date}　{x.memo}</small></div>)}</section>}
- {tab==="한우관리"&&<section className="panel"><div className="sectionHead"><h2>한우 개체 관리</h2><span className="count">{cattle.length}두</span></div><div className="form"><label>개체번호<input value={tag} onChange={e=>setTag(e.target.value)} placeholder="예: 2026-001"/></label><label>구분<select value={kind} onChange={e=>setKind(e.target.value)}><option>송아지</option><option>암소</option><option>거세우</option><option>번식우</option></select></label><button className="primary full" onClick={addCattle}>개체 등록</button></div>{cattle.map(x=><div className="listrow" key={x.id}><b>🐂 {x.tag}</b><small>{x.kind} · 등록일 {x.birth}</small></div>)}{!cattle.length&&<p className="empty">개체번호를 입력해 한우를 등록하세요.</p>}</section>}
+ {tab==="한우관리"&&<section className="panel"><div className="sectionHead"><h2>한우 개체 관리</h2><span className="count">{cattle.length}두</span></div><div className="form"><label>개체번호<input value={tag} onChange={e=>setTag(e.target.value)} placeholder="예: 2026-001"/></label><label>구분<select value={kind} onChange={e=>setKind(e.target.value)}><option>송아지</option><option>암소</option><option>거세우</option><option>번식우</option></select></label><label>출생일<input type="date" value={birth} onChange={e=>setBirth(e.target.value)}/></label><label>성별<select value={sex} onChange={e=>setSex(e.target.value)}><option>미선택</option><option>암</option><option>수</option><option>거세</option></select></label><label>현재 체중 (kg)<input type="number" min="0" step="0.1" value={weight} onChange={e=>setWeight(e.target.value)} placeholder="예: 320"/></label><label>백신·질병 기록<textarea value={vaccination} onChange={e=>setVaccination(e.target.value)} placeholder="접종일, 백신명, 질병·치료 내용"/></label><label>출하 예정일<input type="date" value={saleDate} onChange={e=>setSaleDate(e.target.value)}/></label><button className="primary full" onClick={addCattle}>개체 등록</button></div>{cattle.map(x=><div className="listrow" key={x.id}><b>🐂 {x.tag}</b><small>{x.kind} · {x.sex||"성별 미입력"} · {ageText(x.birth)}</small>{x.weight!==null&&x.weight!==undefined&&<small>체중 {x.weight}kg</small>}{x.vaccination&&<small>백신·질병: {x.vaccination}</small>}{x.saleDate&&<small>출하 예정일: {x.saleDate}</small>}</div>)}{!cattle.length&&<p className="empty">개체번호를 입력해 한우를 등록하세요.</p>}</section>}
  {tab==="계산기"&&<section className="panel"><h2>농업 계산기</h2><div className="form"><h3>비료 사용량 계산</h3><p className="hint">면적과 10a(약 302.5평)당 기준량을 입력하세요.</p><label>재배 면적 (평)<input type="number" value={area} onChange={e=>setArea(e.target.value)} placeholder="예: 1000"/></label><label>10a당 비료량 (kg)<input type="number" value={fert} onChange={e=>setFert(e.target.value)} placeholder="예: 20"/></label><button className="primary full" onClick={()=>setFertResult(Number(area)>0&&Number(fert)>=0?Number(area)*Number(fert)/302.5:null)}>계산하기</button>{fertResult!==null&&<div className="result">필요 비료량 <b>{fertResult.toFixed(1)} kg</b></div>}</div><p className="warning">※ 입력한 기준량에 따른 단순 계산입니다. 실제 시비량은 토양검정·작물·비료 성분과 제품 표시사항을 확인하세요.</p></section>}
  {tab==="수입·지출"&&<section className="panel"><h2>농장 수입·지출</h2><div className="stats two"><article><span>수입</span><b className="green">{money(income)}</b></article><article><span>지출</span><b className="red">{money(expense)}</b></article></div><div className="form"><div className="toggle"><button className={txType==="지출"?"selected":""} onClick={()=>setTxType("지출")}>지출</button><button className={txType==="수입"?"selected":""} onClick={()=>setTxType("수입")}>수입</button></div><label>항목<input value={category} onChange={e=>setCategory(e.target.value)} placeholder="예: 사료비, 벼 판매"/></label><label>금액 (원)<input type="number" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="금액 입력"/></label><label>메모<input value={memo} onChange={e=>setMemo(e.target.value)}/></label><button className="primary full" onClick={addMoney}>내역 저장</button></div>{transactions.map(x=><div className="listrow moneyrow" key={x.id}><div><b>{x.category}</b><small>{x.date} · {x.memo}</small></div><strong className={x.type==="수입"?"green":"red"}>{x.type==="수입"?"+":"-"}{money(x.amount)}</strong></div>)}</section>}
  {tab==="AI상담"&&<section className="panel"><h2>AI 농업 상담</h2><p className="hint">벼 병해충, 한우 사양, 농자재 사용법 등을 질문할 수 있는 상담 화면입니다.</p><div className="chatIntro">🤖<b>팜비서 AI 상담</b><span>질문을 입력하면 상담 준비를 도와드려요.</span></div><button className="primary full" onClick={()=>setNotice("AI 상담 연결은 다음 개발 단계에서 API 설정 후 활성화됩니다.")}>AI 상담 연결 준비</button><p className="warning">현재는 화면 시제품입니다. 실제 병해충 진단·농약 추천 AI는 검증된 데이터와 전문 API 연결 후 제공됩니다.</p></section>}
