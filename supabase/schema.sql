@@ -38,6 +38,10 @@ create table if not exists public.cattle (
   unique(user_id, tag)
 );
 
+alter table public.cattle
+  add column if not exists actual_sale_date date,
+  add column if not exists actual_sale_price bigint check (actual_sale_price is null or actual_sale_price > 0);
+
 create table if not exists public.cattle_health_records (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
