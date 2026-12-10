@@ -316,7 +316,7 @@ export default function Home(){
      suggestions.push({title:"벼 수확 전 농기계·건조장 점검",category:"농기계",memo:"콤바인·운반차·건조기 안전 상태와 건조 계획을 확인하세요."},{title:"수확량·판매단가·비용 기록 정리",category:"논농사",memo:"수확량과 실제 판매액, 작업비를 작기별로 기록하세요."},{title:"농산물 판매·미수금 확인",category:"기타",memo:"거래처별 입금액과 미수 잔액을 대조하세요."});
    }
    if(cattle.length>0&&!suggestions.some(x=>x.title.includes("한우"))) suggestions.push({title:"한우 사료 재고·급여 기록 확인",category:"한우",memo:"사료 재고와 급여량·비용 기록을 점검하세요."});
-   const dueVaccines=vaccineReminders.filter(x=>!x.completed&&x.dueDate<=new Date(Date.now()+30*86400000).toISOString().slice(0,10));
+   const dueVaccines=vaccineReminders.filter(x=>x.status!=="완료"&&x.dueDate<=new Date(Date.now()+30*86400000).toISOString().slice(0,10));
    if(dueVaccines.length) suggestions.unshift({title:"한우 예방접종 예정 기록 확인",category:"한우",memo:"앱에 등록된 접종 예정 "+dueVaccines.length+"건을 확인하고 수의사 지침에 따라 진행하세요."});
    return suggestions.slice(0,5);
  },[cattle.length,vaccineReminders]);
