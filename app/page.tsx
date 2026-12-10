@@ -72,7 +72,7 @@ export default function Home(){
 
  const income=useMemo(()=>transactions.filter(x=>x.type==="수입").reduce((a,b)=>a+b.amount,0),[transactions]);
  const expense=useMemo(()=>transactions.filter(x=>x.type==="지출").reduce((a,b)=>a+b.amount,0),[transactions]);
- const upcomingSales=useMemo(()=>cattle.filter(x=>x.saleDate&&x.saleDate<=new Date(Date.now()+30*86400000).toISOString().slice(0,10)).sort((a,b)=>a.saleDate.localeCompare(b.saleDate)),[cattle]);
+ const upcomingSales=useMemo(()=>cattle.filter(x=>x.saleDate&&x.saleDate>=today()&&x.saleDate<=new Date(Date.now()+30*86400000).toISOString().slice(0,10)).sort((a,b)=>a.saleDate.localeCompare(b.saleDate)),[cattle]);
 
  async function addEntry(){
    if(user&&supabase){
