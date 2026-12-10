@@ -8,6 +8,9 @@ create table if not exists public.farm_profiles (
   display_name text,
   farm_name text,
   region text,
+  paddy_area_pyeong numeric(14,2) check (paddy_area_pyeong is null or paddy_area_pyeong >= 0),
+  field_area_pyeong numeric(14,2) check (field_area_pyeong is null or field_area_pyeong >= 0),
+  cattle_count integer check (cattle_count is null or cattle_count >= 0),
   created_at timestamptz not null default now()
 );
 
