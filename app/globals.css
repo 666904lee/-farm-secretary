@@ -42,3 +42,5 @@ button{min-height:42px;}
 .backupRestoreLabel{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding:13px;border:1px dashed #b9c9b9;border-radius:10px;font-size:13px;font-weight:700}.backupRestoreLabel input{max-width:100%;font-size:12px;font-weight:400}.backupIncluded{padding:12px;margin:12px 0;background:#f6f8f5;border-radius:10px;font-size:13px}.backupIncluded ul{margin:8px 0 0;padding-left:19px;line-height:1.8}
 
 .quickWork{margin:2px 0 10px}.quickWork>span{display:block;font-size:12px;font-weight:700;color:#617064;margin-bottom:8px}.quickWorkButtons{display:flex;flex-wrap:wrap;gap:7px}.quickWorkButtons button{min-height:38px;padding:7px 11px;border:1px solid #d7e2d6;border-radius:20px;background:#f7faf6;color:#405344;font-size:12px}.quickWorkButtons button.selected{background:#e3efe2;border-color:#78a47b;color:#24552d;font-weight:700}
+
+.taskFilter{display:flex;flex-direction:column;gap:9px;margin:18px 0 10px;padding:12px;border:1px solid #e2eae1;border-radius:12px;background:#f8faf7}.taskFilter>b{font-size:13px;color:#405344}.taskFilter .quickWorkButtons button{min-width:74px}
