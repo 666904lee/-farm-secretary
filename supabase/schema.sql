@@ -31,6 +31,8 @@ create table if not exists public.cattle (
   weight_kg numeric(7,1) check (weight_kg is null or weight_kg > 0),
   vaccination_note text not null default '',
   expected_sale_date date,
+  purchase_cost bigint not null default 0 check (purchase_cost >= 0),
+  expected_sale_price bigint not null default 0 check (expected_sale_price >= 0),
   memo text not null default '',
   created_at timestamptz not null default now(),
   unique(user_id, tag)
