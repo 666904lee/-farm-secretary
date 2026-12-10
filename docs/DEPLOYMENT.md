@@ -159,3 +159,8 @@ npm run dev
 ## 회원가입 시 농장 프로필 등록
 
 회원가입 화면에서 이름 또는 농장주명은 기본 표시 이름으로 사용하고, 농장 이름과 농장 지역은 선택 입력할 수 있습니다. 예: 행복농장, 충북 음성군 삼성면. 입력값은 Supabase Auth 사용자 메타데이터로 전달되고 `handle_new_user()` 트리거가 `farm_profiles`에 자동 저장합니다. 기존 Supabase 프로젝트는 SQL Editor에서 `supabase/migrations/014_signup_farm_profile.sql`을 실행해야 합니다. 신규 프로젝트는 최신 `supabase/schema.sql`을 적용하면 됩니다. 농장명·지역은 회원가입 편의를 위한 프로필 정보이며, 주소 검증이나 농업경영체 등록 여부를 확인하는 기능은 아닙니다.
+
+
+## 농장 규모 등록 및 홈 요약
+
+홈 화면의 `내 농장 한눈에 보기`에서 농장 이름, 지역, 논 면적(평), 밭 면적(평), 한우 사육 두수를 입력·수정할 수 있습니다. 로그인 상태에서는 `farm_profiles`에 계정별 저장됩니다. 기존 Supabase 프로젝트는 SQL Editor에서 `supabase/migrations/015_farm_size_profile.sql`을 실행해야 합니다. 새 프로젝트는 최신 `supabase/schema.sql`을 적용하면 됩니다. 면적과 사육 두수는 사용자가 직접 입력하는 참고용 농장 현황이며, 한우 개체 등록 수와 별개로 관리할 수 있습니다.
