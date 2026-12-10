@@ -80,6 +80,7 @@ create table if not exists public.cattle_weight_records (
 );
 
 alter table public.cattle_weight_records enable row level security;
+alter table public.cattle_feed_records enable row level security;
 alter table public.cattle_vaccination_reminders enable row level security;
 
 drop policy if exists "cattle weight owner only" on public.cattle_weight_records;
@@ -126,6 +127,37 @@ create index if not exists cattle_vaccination_owner_due_idx
   on public.cattle_vaccination_reminders(user_id, due_date)
   where status = '예정';
 
+create table if not exists public.cattle_feed_records (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  cattle_id uuid not null references public.cattle(id) on delete cascade,
+  fed_on date not null default current_date,
+  feed_type text not null default 'TMR',
+  quantity_kg numeric(9,2) not null check (quantity_kg > 0),
+  unit_price numeric(12,2) not null default 0 check (unit_price >= 0),
+  memo text not null default '',
+  created_at timestamptz not null default now()
+);
+
+alter table public.cattle_feed_records enable row level security;
+
+drop policy if exists "cattle feed owner only" on public.cattle_feed_records;
+create policy "cattle feed owner only" on public.cattle_feed_records
+  for all to authenticated
+  using (
+    auth.uid() = user_id
+    and exists (select 1 from public.cattle c where c.id = cattle_id and c.user_id = auth.uid())
+  )
+  with check (
+    auth.uid() = user_id
+    and exists (select 1 from public.cattle c where c.id = cattle_id and c.user_id = auth.uid())
+  );
+
+create index if not exists cattle_feed_records_owner_date_idx
+  on public.cattle_feed_records(user_id, fed_on desc);
+create index if not exists cattle_feed_records_cattle_date_idx
+  on public.cattle_feed_records(cattle_id, fed_on desc);
+
 create table if not exists public.farm_transactions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -167,6 +199,12 @@ create policy "cattle health owner only" on public.cattle_health_records
     auth.uid() = user_id
     and exists (select 1 from public.cattle c where c.id = cattle_id and c.user_id = auth.uid())
   );
+
+drop policy if exists "cattle feed owner only" on public.cattle_feed_records;
+create policy "cattle feed owner only" on public.cattle_feed_records
+  for all to authenticated
+  using (auth.uid() = user_id and exists (select 1 from public.cattle c where c.id = cattle_id and c.user_id = auth.uid()))
+  with check (auth.uid() = user_id and exists (select 1 from public.cattle c where c.id = cattle_id and c.user_id = auth.uid()));
 
 drop policy if exists "transactions owner only" on public.farm_transactions;
 create policy "transactions owner only" on public.farm_transactions
