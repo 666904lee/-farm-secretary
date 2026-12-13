@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import type { Metadata } from "next";
 
 const crops = [
  {name:"벼",kind:"식량작물",seed:"4월 하순~5월 중순(육묘)",plant:"5월 중순~6월 상순(모내기)",harvest:"9월 하순~10월 하순",sowMonths:[4,5],harvestMonths:[9,10],note:"품종·이앙 시기·지역에 따라 수확기가 달라집니다."},
