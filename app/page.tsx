@@ -540,38 +540,32 @@ export default function Home(){
    else{setFarmTasks(prev=>[...newItems.map((x,i)=>({id:Date.now()+i,...x})),...prev]);setNotice(newItems.length+"개의 새 예상 재배 일정을 저장했어요. 기존 일정 "+(items.length-newItems.length)+"건은 중복이라 건너뛰었어요.");}
  }
  function prepareConsultation(){
-   const q=consultQuestion.trim();
-   if(!q){setConsultGuide("궁금한 내용을 먼저 적어 주세요. 작물명·생육단계·증상 또는 한우 월령·체중·상태를 함께 적으면 더 정확하게 정리할 수 있어요.");return;}
-   const farmContext="등록된 농장 기록: 한우 "+cattle.length+"두, 작물 재배 기록 "+cropSeasons.length+"건, 농자재 사용 기록 "+inputRecords.length+"건.";
-   let guide="";
-   if(consultTopic==="작물 병해충") guide="상담에 필요한 정보
+    const q=consultQuestion.trim();
+    if(!q){setConsultGuide("궁금한 내용을 먼저 적어 주세요. 작물명·생육단계·증상 또는 한우 월령·체중·상태를 함께 적으면 더 정확하게 정리할 수 있어요.");return;}
+    const farmContext="등록된 농장 기록: 한우 "+cattle.length+"두, 작물 재배 기록 "+cropSeasons.length+"건, 농자재 사용 기록 "+inputRecords.length+"건.";
+    let guide="";
+    if(consultTopic==="작물 병해충") guide=`상담에 필요한 정보
 1. 작물명과 품종, 파종·이앙일 및 현재 생육단계
 2. 잎·줄기·열매 중 증상이 나타난 부위와 사진
 3. 처음 발견한 날짜와 필지 내 발생 범위
 4. 최근 비·기온 및 이미 한 조치
-병해충이 확실하지 않으면 약제를 먼저 살포하지 말고 증상 확인부터 하세요.";
-   else if(consultTopic==="농약·비료") guide="안전 확인 순서
+병해충이 확실하지 않으면 약제를 먼저 살포하지 말고 증상 확인부터 하세요.`;
+    else if(consultTopic==="농약·비료") guide=`안전 확인 순서
 1. 제품의 작물 등록 여부와 적용 병해충·용도 확인
 2. 최신 제품 라벨의 희석배수·사용량·횟수 확인
 3. 수확 전 안전사용기한과 보호구 확인
 4. 살포 전후 기상과 주변 작물·양봉장 등 확인
-제품명과 라벨 사진, 작물·면적·목적을 알려주면 확인할 항목을 정리해 드릴게요. 라벨 기준을 벗어난 사용량은 안내하지 않습니다.";
-   else if(consultTopic==="한우 사양·건강") guide="상담에 필요한 정보
+제품명과 라벨 사진, 작물·면적·목적을 알려주면 확인할 항목을 정리해 드릴게요. 라벨 기준을 벗어난 사용량은 안내하지 않습니다.`;
+    else if(consultTopic==="한우 사양·건강") guide=`상담에 필요한 정보
 1. 개체의 월령·성별·현재 체중
 2. 사료 종류와 하루 급여량, 최근 변경사항
 3. 식욕·반추·분변·호흡·보행 등 관찰 증상과 시작 시점
 4. 체온 측정값 및 동거우의 유사 증상 여부
-식욕 급감, 호흡곤란, 심한 설사·복부팽만, 기립 불능 등은 앱 상담보다 즉시 수의사 진료가 우선입니다.";
-   else guide="작업 목적·필지 또는 개체·희망 날짜·보유 장비·예상 비용을 알려주세요. 작업 전 안전점검과 필요한 기록 항목을 순서대로 정리해 드릴게요.";
-   setConsultGuide(farmContext+"
-
-질문: "+q+"
-
-"+guide+"
-
-※ 현재 팜비서는 외부 생성형 AI와 연결되지 않았습니다. 아래 내용은 상담 준비와 기초 안전 안내이며 진단·처방이 아닙니다.");
- }
- async function addFarmTask(){
+식욕 급감, 호흡곤란, 심한 설사·복부팽만, 기립 불능 등은 앱 상담보다 즉시 수의사 진료가 우선입니다.`;
+    else guide="작업 목적·필지 또는 개체·희망 날짜·보유 장비·예상 비용을 알려주세요. 작업 전 안전점검과 필요한 기록 항목을 순서대로 정리해 드릴게요.";
+    setConsultGuide(farmContext+"\n\n질문: "+q+"\n\n"+guide+"\n\n※ 현재 팜비서는 외부 생성형 AI와 연결되지 않았습니다. 아래 내용은 상담 준비와 기초 안전 안내이며 진단·처방이 아닙니다.");
+  }
+  async function addFarmTask(){
    if(!taskTitle.trim()||!taskDueDate){setNotice("작업 내용과 예정일을 입력해 주세요.");return;}
    const item={title:taskTitle.trim(),dueDate:taskDueDate,category:taskCategory,memo:taskMemo.trim(),completed:false};
    if(user&&supabase){const {data,error}=await supabase.from("farm_tasks").insert({user_id:user.id,title:item.title,due_date:item.dueDate,category:item.category,memo:item.memo,completed:false}).select("id").single();if(error){setNotice("작업 저장 실패: "+error.message);return;}setFarmTasks([{id:data.id,...item},...farmTasks]);}
