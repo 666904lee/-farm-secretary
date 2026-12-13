@@ -28,7 +28,17 @@ export default function CropPlannerPage(){
  const [dates,setDates]=useState<Record<string,string>>({});
  const [message,setMessage]=useState("");
  const [saving,setSaving]=useState(false);
- const stages=useMemo(()=>plans[crop].map((stage,i)=>({...stage,date:dates[String(i)]||iso(year,stage.month,stage.day)})),[crop,year,dates]);
+ const stages=useMemo(()=>plans[crop].map((stage,i)=>{
+  let month=stage.month,day=stage.day;
+  // 농사로 콩 재배력의 중부·남부 파종/수확 시기를 반영한 참고 일정
+  if(crop==="콩"){
+   const southern=["경북·경남 내륙","전남·경남 남부","제주"].includes(region);
+   if(i===0){month=6;day=southern?10:1;}
+   if(i===1){month=6;day=southern?25:20;}
+   if(i===2){month=10;day=southern?25:15;}
+  }
+  return {...stage,date:dates[String(i)]||iso(year,month,day)};
+ }),[crop,year,region,dates]);
  function changeCrop(value:string){setCrop(value);setDates({});setMessage("");}
  async function saveTasks(){
   const client=getSupabaseBrowserClient();
@@ -59,7 +69,7 @@ export default function CropPlannerPage(){
   </section>
   <h2 style={{fontSize:20,marginTop:24}}>등록할 작업 날짜</h2>
   <div style={{display:"grid",gap:10}}>{stages.map((x,i)=><article key={i} style={{border:"1px solid #dce8df",borderRadius:12,padding:14,background:"white"}}><b>{x.label}</b><p style={{fontSize:13,color:"#68786e",lineHeight:1.5,margin:"6px 0 10px"}}>{x.memo}</p><label style={{display:"grid",gap:6,fontSize:13}}>예정일<input type="date" value={x.date} onChange={e=>setDates(prev=>({...prev,[String(i)]:e.target.value}))} style={{padding:10,border:"1px solid #ccd9ce",borderRadius:8}}/></label></article>)}</div>
-  <p style={{fontSize:12,color:"#6b776f",lineHeight:1.65,marginTop:16}}>날짜는 중부 평야 노지재배를 중심으로 한 예시입니다. 지역·고도·품종·재배 방식·기상에 따라 달라지므로 농업기술센터의 해당 연도 재배력을 확인하고 저장 전 날짜를 조정하세요. 지역 선택은 일정에 메모로 남기며, 현재는 지역별 날짜를 자동 보정하지 않습니다.</p>
+  <p style={{fontSize:12,color:"#6b776f",lineHeight:1.65,marginTop:16}}>콩은 농촌진흥청 농사로의 중부·남부 재배력에 맞춰 지역 선택에 따라 파종·생육 점검·수확 참고일을 다르게 제안합니다. 그 밖의 작물은 아직 중부 평야 기준 예시일을 사용합니다. 모든 날짜는 품종·고도·작형·기상에 따라 달라질 수 있으므로 농업기술센터의 해당 연도 재배력을 확인하고 저장 전에 직접 조정하세요. 참고: 농사로 콩 농작업 일정(https://www.nongsaro.go.kr/portal/ps/psb/psbl/workScheduleDtl.ps?cntntsNo=30715&menuId=PS00087).</p>
   <button onClick={saveTasks} disabled={saving} style={{width:"100%",padding:14,border:0,borderRadius:10,background:"#28734a",color:"white",fontWeight:700,fontSize:16,opacity:saving?.65:1}}>{saving?"저장 중...":"이 작업들을 팜비서 일정에 등록"}</button>
   {message&&<p role="status" style={{padding:12,borderRadius:10,background:"#f1f7f2",lineHeight:1.6}}>{message}</p>}
   <Link href="/" style={{display:"inline-block",marginTop:18,color:"#28734a"}}>팜비서 홈으로 돌아가기</Link>
