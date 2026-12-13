@@ -83,7 +83,8 @@ export default function CropPlannerPage(){
   if(!fresh.length){setSaving(false);setMessage("같은 작물의 일정이 이미 등록되어 있습니다.");return;}
   const {error}=await client.from("farm_tasks").insert(fresh);
   if(error){setSaving(false);setMessage("일정 저장에 실패했습니다: "+error.message);return;}
-  const fertilizerRows=stages.flatMap((stage,i)=>{const d=fertilizerDetails[String(i)];const quantity=Number(d?.amount||0);const unitPrice=Number(d?.unitPrice||0);if(stage.category!=="시비"||!d?.product?.trim()||quantity<=0)return [];return [{user_id:user.id,applied_on:stage.date,field_name:"",crop_name:crop,input_type:"비료",product_name:d.product.trim(),quantity,unit:d.unit||"kg",unit_price:unitPrice,total_cost:Math.round(quantity*unitPrice),target:"",memo:"작물 일정 자동 등록 · "+region}];});
+  const freshKeys=new Set(fresh.map(task=>task.title+"|"+task.due_date));
+  const fertilizerRows=stages.flatMap((stage,i)=>{const d=fertilizerDetails[String(i)];const quantity=Number(d?.amount||0);const unitPrice=Number(d?.unitPrice||0);const title=crop+" "+stage.label;if(stage.category!=="시비"||!freshKeys.has(title+"|"+stage.date)||!d?.product?.trim()||quantity<=0)return [];return [{user_id:user.id,applied_on:stage.date,field_name:"",crop_name:crop,input_type:"비료",product_name:d.product.trim(),quantity,unit:d.unit||"kg",unit_price:unitPrice,total_cost:Math.round(quantity*unitPrice),target:"",memo:"작물 일정 자동 등록 · "+region}];});
   if(fertilizerRows.length){const {error:inputError}=await client.from("farm_input_records").insert(fertilizerRows);if(inputError){setSaving(false);setMessage("작업 일정은 저장했지만 비료 원장 저장에 실패했습니다. 비용 컬럼 SQL을 먼저 적용해 주세요. "+inputError.message);return;}}
   setSaving(false);
   setMessage(fresh.length+"개 작업과 비료 기록 "+fertilizerRows.length+"건을 저장했습니다."+(fresh.length<rows.length?" 이미 등록된 일정은 중복 저장하지 않았습니다.":""));
