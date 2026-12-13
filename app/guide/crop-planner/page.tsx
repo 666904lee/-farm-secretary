@@ -19,6 +19,25 @@ const plans: Record<string, Stage[]> = {
  "고추":[{label:"고추 육묘·모종 준비",month:2,day:15,category:"밭농사",memo:"육묘 온도와 모종 상태를 관리하세요."},{label:"고추 모종 정식",month:5,day:5,category:"밭농사",memo:"늦서리와 야간 저온 위험을 확인하세요."},{label:"고추 수확 시작",month:7,day:20,category:"밭농사",memo:"착색과 품질을 확인하며 여러 차례 수확하세요."}],
  "상추":[{label:"상추 파종·육묘",month:3,day:15,category:"밭농사",memo:"봄·가을 재배에 맞춰 파종 시기를 조절하세요."},{label:"상추 정식",month:4,day:5,category:"밭농사",memo:"활착과 토양 수분을 확인하세요."},{label:"상추 첫 수확",month:5,day:10,category:"밭농사",memo:"잎 크기와 품질을 확인해 수확하세요."}]
 };
+const fertilizerStages: Record<string, Stage[]> = {
+ "벼":[
+  {label:"벼 밑거름 주기",month:5,day:15,category:"시비",memo:"이앙 전 토양검정과 비료 처방을 확인하고 밑거름을 줍니다."},
+  {label:"벼 가지거름 주기",month:6,day:8,category:"시비",memo:"이앙 후 활착·분얼 상태와 논의 질소 잔량을 확인해 처방량을 시용합니다."},
+  {label:"벼 이삭거름 주기",month:7,day:15,category:"시비",memo:"출수 전 생육 상태와 품종별 출수기를 확인해 처방량을 줍니다. 과번무 논은 감량 여부를 상담하세요."}
+ ],
+ "콩":[{label:"콩 밑거름 주기",month:5,day:25,category:"시비",memo:"파종 전 토양검정 후 밑거름을 줍니다. 일반 밭콩은 웃거름이 보통 필요하지 않으며, 논콩은 생육·개화 상태에 따라 농업기술센터 처방을 확인하세요."}],
+ "옥수수(봄)":[{label:"옥수수 밑거름 주기",month:4,day:15,category:"시비",memo:"파종 전 토양검정과 작물별 시비처방에 따라 밑거름을 줍니다."},{label:"옥수수 웃거름 점검",month:6,day:10,category:"시비",memo:"잎색과 생육을 확인하고 품종·재배 목적별 시비처방에 따라 웃거름을 줍니다."}],
+ "감자(봄)":[{label:"봄감자 밑거름 주기",month:3,day:20,category:"시비",memo:"파종 전 토양검정 후 밑거름을 줍니다. 감자는 기본적으로 밑거름 중심이며 웃거름은 처방 없이 추가하지 마세요."}],
+ "고구마":[{label:"고구마 밑거름 주기",month:5,day:20,category:"시비",memo:"순 심기 전 토양검정 후 밑거름을 줍니다. 질소 과다 시 덩굴만 무성해질 수 있어 표준 처방을 따르세요."}],
+ "참깨":[{label:"참깨 밑거름 주기",month:5,day:20,category:"시비",memo:"파종 전 토양검정과 표준 시비처방에 따라 밑거름을 줍니다."}],
+ "들깨":[{label:"들깨 밑거름 주기",month:6,day:15,category:"시비",memo:"파종 또는 정식 전 토양검정 후 재배 목적에 맞는 밑거름을 줍니다."}],
+ "마늘":[{label:"마늘 밑거름 주기",month:10,day:5,category:"시비",memo:"파종 전 토양검정 후 퇴비와 밑거름을 처방량에 맞춰 줍니다."},{label:"마늘 봄 웃거름 1차",month:2,day:25,category:"시비",memo:"생육 재생기와 뿌리 활동, 지역 기온을 확인해 웃거름을 줍니다."},{label:"마늘 봄 웃거름 마감",month:3,day:15,category:"시비",memo:"지역·품종별 생육에 따라 마지막 웃거름 시기를 확인하세요. 늦은 질소 시비는 저장성에 영향을 줄 수 있습니다."}],
+ "양파":[{label:"양파 밑거름 주기",month:10,day:20,category:"시비",memo:"정식 전 토양검정 후 밑거름을 줍니다."},{label:"양파 봄 웃거름 1차",month:2,day:20,category:"시비",memo:"월동 후 생육 재생기와 토양 수분을 확인해 처방량을 줍니다."},{label:"양파 봄 웃거름 마감",month:3,day:10,category:"시비",memo:"지역·품종별 생육에 맞춰 마지막 웃거름을 마칩니다. 늦은 시비는 저장성에 영향을 줄 수 있습니다."}],
+ "김장배추":[{label:"김장배추 밑거름 주기",month:8,day:25,category:"시비",memo:"정식 전 토양검정 후 밑거름을 줍니다."},{label:"김장배추 결구기 웃거름",month:10,day:1,category:"시비",memo:"결구 시작과 생육 상태를 확인해 웃거름을 줍니다. 비료가 잎에 닿지 않도록 주의하세요."}],
+ "김장무":[{label:"김장무 밑거름 주기",month:8,day:15,category:"시비",memo:"파종 전 토양검정 후 밑거름을 줍니다. 생육기간과 토양 상태에 따라 웃거름 필요 여부를 확인하세요."}],
+ "고추":[{label:"고추 밑거름 주기",month:4,day:25,category:"시비",memo:"정식 전 토양검정 후 밑거름을 줍니다."},{label:"고추 웃거름 시작·반복 점검",month:7,day:20,category:"시비",memo:"첫 수확 이후 착과·수확 상태를 보며 웃거름을 나누어 줍니다. 비료 종류와 간격은 토양검정·처방을 따르세요."}],
+ "상추":[{label:"상추 밑거름 주기",month:3,day:25,category:"시비",memo:"정식 전 토양검정 후 밑거름을 줍니다. 재배기간이 길거나 반복 수확하면 생육을 보고 웃거름을 조정하세요."}]
+};
 const cropNames = Object.keys(plans);
 const iso = (year:number, month:number, day:number) => `${year}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
 export default function CropPlannerPage(){
@@ -28,7 +47,7 @@ export default function CropPlannerPage(){
  const [dates,setDates]=useState<Record<string,string>>({});
  const [message,setMessage]=useState("");
  const [saving,setSaving]=useState(false);
- const stages=useMemo(()=>plans[crop].map((stage,i)=>{
+ const stages=useMemo(()=>[...plans[crop],...fertilizerStages[crop]].map((stage,i)=>{
   let month=stage.month,day=stage.day;
   // 농사로 콩 재배력의 중부·남부 파종/수확 시기를 반영한 참고 일정
   if(crop==="콩"){
