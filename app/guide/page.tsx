@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 export const metadata: Metadata = { title: "전국 농업인 농사정보 | 팜비서", description: "벼농사, 한우 사양 기록, 농장 경영비 계산을 위한 팜비서 농업 정보" };
 const guides = [
+  { href: "/guide/crop-calendar", title: "작물별 파종·수확 달력", desc: "벼·콩·옥수수·감자·고구마·채소의 파종, 정식, 수확 시기를 월별로 확인합니다.", tag: "재배 달력" },
   { href: "/guide/rice", title: "벼농사 작업 체크", desc: "육묘부터 이앙·물관리·수확 전 점검까지 작업 흐름을 정리합니다.", tag: "논농사" },
   { href: "/guide/hanwoo", title: "한우 사육 기록 관리", desc: "개체별 사료·체중·예방접종·건강 기록을 빠뜨리지 않는 방법입니다.", tag: "축산" },
   { href: "/guide/farm-costs", title: "농장 수익·비용 계산", desc: "매출, 변동비, 고정비를 나눠 농장 손익을 계산하는 기본 방법입니다.", tag: "경영관리" },
