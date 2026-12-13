@@ -45,6 +45,7 @@ export default function CropPlannerPage(){
  const [year,setYear]=useState(new Date().getFullYear());
  const [region,setRegion]=useState("충북·경기 중부 평야");
  const [dates,setDates]=useState<Record<string,string>>({});
+ const [fertilizerDetails,setFertilizerDetails]=useState<Record<string,{product:string;amount:string;unit:string}>>({});
  const [message,setMessage]=useState("");
  const [saving,setSaving]=useState(false);
  const stages=useMemo(()=>[...plans[crop],...fertilizerStages[crop]].map((stage,i)=>{
@@ -58,14 +59,23 @@ export default function CropPlannerPage(){
   }
   return {...stage,date:dates[String(i)]||iso(year,month,day)};
  }),[crop,year,region,dates]);
- function changeCrop(value:string){setCrop(value);setDates({});setMessage("");}
+ function changeCrop(value:string){setCrop(value);setDates({});setFertilizerDetails({});setMessage("");}
+ function updateFertilizer(index:number,field:"product"|"amount"|"unit",value:string){
+  setFertilizerDetails(prev=>({...prev,[String(index)]:{product:prev[String(index)]?.product||"",amount:prev[String(index)]?.amount||"",unit:prev[String(index)]?.unit||"kg", [field]:value}}));
+ }
  async function saveTasks(){
   const client=getSupabaseBrowserClient();
   if(!client){setMessage("로그인 연결을 확인할 수 없습니다. 팜비서 계정으로 로그인한 뒤 다시 시도해 주세요.");return;}
   setSaving(true);setMessage("");
   const {data:{user},error:authError}=await client.auth.getUser();
   if(authError||!user){setSaving(false);setMessage("먼저 팜비서에 로그인해 주세요.");return;}
-  const rows=stages.map(x=>({user_id:user.id,title:`${crop} ${x.label}`,due_date:x.date,category:x.category,memo:`[작물 일정 · ${region}] ${x.memo}`,completed:false}));
+  const rows=stages.map((x,i)=>{
+   const detail=fertilizerDetails[String(i)];
+   const fertilizerNote=x.category==="시비"&&detail&&(detail.product.trim()||detail.amount.trim())
+    ? ` 비료 기록: 종류 ${detail.product.trim()||"미입력"}, 사용량 ${detail.amount.trim()||"미입력"} ${detail.unit||"kg"}.`
+    : "";
+   return {user_id:user.id,title:`${crop} ${x.label}`,due_date:x.date,category:x.category,memo:`[작물 일정 · ${region}] ${x.memo}${fertilizerNote}`,completed:false};
+  });
   const {data:existing,error:readError}=await client.from("farm_tasks").select("title,due_date").eq("user_id",user.id).in("title",rows.map(x=>x.title));
   if(readError){setSaving(false);setMessage("기존 일정을 확인하지 못했습니다: "+readError.message);return;}
   const existingKeys=new Set((existing||[]).map(x=>x.title+"|"+x.due_date));
@@ -80,15 +90,20 @@ export default function CropPlannerPage(){
   <Link href="/guide/crop-calendar" style={{color:"#28734a",textDecoration:"none"}}>← 작물 재배 달력</Link>
   <p style={{marginTop:26,color:"#39805a",fontWeight:700}}>FARM SECRETARY · 작물 일정 등록</p>
   <h1 style={{fontSize:28,lineHeight:1.3}}>작물별 농작업 일정 자동 만들기</h1>
-  <p style={{color:"#52645a",lineHeight:1.7}}>작물과 지역을 선택하면 파종·정식·수확 등 기본 작업일을 제안합니다. 날짜는 저장 전에 직접 바꿀 수 있습니다.</p>
+  <p style={{color:"#52645a",lineHeight:1.7}}>작물과 지역을 선택하면 파종·정식·수확·비료 작업일을 제안합니다. 날짜와 비료 종류·사용량을 입력한 뒤 팜비서 일정에 저장할 수 있습니다.</p>
   <section style={{padding:16,background:"#f1f7f2",borderRadius:14,display:"grid",gap:12}}>
    <label style={{display:"grid",gap:6,fontWeight:700}}>작물 선택<select value={crop} onChange={e=>changeCrop(e.target.value)} style={{padding:12,borderRadius:8,border:"1px solid #ccd9ce",background:"white"}}>{cropNames.map(x=><option key={x}>{x}</option>)}</select></label>
    <label style={{display:"grid",gap:6,fontWeight:700}}>재배 연도<select value={year} onChange={e=>{setYear(Number(e.target.value));setDates({});}} style={{padding:12,borderRadius:8,border:"1px solid #ccd9ce",background:"white"}}>{[new Date().getFullYear(),new Date().getFullYear()+1].map(x=><option key={x} value={x}>{x}년</option>)}</select></label>
    <label style={{display:"grid",gap:6,fontWeight:700}}>재배 지역<select value={region} onChange={e=>setRegion(e.target.value)} style={{padding:12,borderRadius:8,border:"1px solid #ccd9ce",background:"white"}}>{["충북·경기 중부 평야","강원 산간","충남·전북 평야","경북·경남 내륙","전남·경남 남부","제주"].map(x=><option key={x}>{x}</option>)}</select></label>
   </section>
   <h2 style={{fontSize:20,marginTop:24}}>등록할 작업 날짜</h2>
-  <div style={{display:"grid",gap:10}}>{stages.map((x,i)=><article key={i} style={{border:"1px solid #dce8df",borderRadius:12,padding:14,background:"white"}}><b>{x.label}</b><p style={{fontSize:13,color:"#68786e",lineHeight:1.5,margin:"6px 0 10px"}}>{x.memo}</p><label style={{display:"grid",gap:6,fontSize:13}}>예정일<input type="date" value={x.date} onChange={e=>setDates(prev=>({...prev,[String(i)]:e.target.value}))} style={{padding:10,border:"1px solid #ccd9ce",borderRadius:8}}/></label></article>)}</div>
-  <p style={{fontSize:12,color:"#6b776f",lineHeight:1.65,marginTop:16}}>콩은 농촌진흥청 농사로의 중부·남부 재배력에 맞춰 지역 선택에 따라 파종·생육 점검·수확 참고일을 다르게 제안합니다. 그 밖의 작물은 아직 중부 평야 기준 예시일을 사용합니다. 모든 날짜는 품종·고도·작형·기상에 따라 달라질 수 있으므로 농업기술센터의 해당 연도 재배력을 확인하고 저장 전에 직접 조정하세요. 참고: 농사로 콩 농작업 일정(https://www.nongsaro.go.kr/portal/ps/psb/psbl/workScheduleDtl.ps?cntntsNo=30715&menuId=PS00087).</p>
+  <div style={{display:"grid",gap:10}}>{stages.map((x,i)=><article key={i} style={{border:"1px solid #dce8df",borderRadius:12,padding:14,background:"white"}}><b>{x.label}</b><p style={{fontSize:13,color:"#68786e",lineHeight:1.5,margin:"6px 0 10px"}}>{x.memo}</p><label style={{display:"grid",gap:6,fontSize:13}}>예정일<input type="date" value={x.date} onChange={e=>setDates(prev=>({...prev,[String(i)]:e.target.value}))} style={{padding:10,border:"1px solid #ccd9ce",borderRadius:8}}/></label>
+   {x.category==="시비"&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginTop:10}}>
+    <label style={{display:"grid",gap:5,fontSize:13}}>비료 종류<input value={fertilizerDetails[String(i)]?.product||""} onChange={e=>updateFertilizer(i,"product",e.target.value)} placeholder="예: 복합비료 21-17-17" style={{minWidth:0,padding:10,border:"1px solid #ccd9ce",borderRadius:8}}/></label>
+    <label style={{display:"grid",gap:5,fontSize:13}}>사용량<input value={fertilizerDetails[String(i)]?.amount||""} onChange={e=>updateFertilizer(i,"amount",e.target.value)} placeholder="예: 20" style={{minWidth:0,padding:10,border:"1px solid #ccd9ce",borderRadius:8}}/></label>
+    <label style={{display:"grid",gap:5,fontSize:13}}>단위<select value={fertilizerDetails[String(i)]?.unit||"kg"} onChange={e=>updateFertilizer(i,"unit",e.target.value)} style={{padding:10,border:"1px solid #ccd9ce",borderRadius:8,background:"white"}}>{["kg","포","g","L","ml","톤"].map(unit=><option key={unit}>{unit}</option>)}</select></label>
+   </div>}</article>)}</div>
+  <p style={{fontSize:12,color:"#6b776f",lineHeight:1.65,marginTop:16}}>콩은 농촌진흥청 농사로의 중부·남부 재배력에 맞춰 지역 선택에 따라 파종·생육 점검·수확 참고일을 다르게 제안합니다. 그 밖의 작물은 아직 중부 평야 기준 예시일을 사용합니다. 비료 종류와 사용량은 작업별로 직접 입력할 수 있으며 일정 메모에 함께 저장됩니다. 실제 시비량은 토양검정과 농업기술센터의 시비처방을 우선하세요. 모든 날짜는 품종·고도·작형·기상에 따라 달라질 수 있으므로 해당 연도 재배력을 확인하고 저장 전에 직접 조정하세요. 참고: 농사로 콩 농작업 일정(https://www.nongsaro.go.kr/portal/ps/psb/psbl/workScheduleDtl.ps?cntntsNo=30715&menuId=PS00087).</p>
   <button onClick={saveTasks} disabled={saving} style={{width:"100%",padding:14,border:0,borderRadius:10,background:"#28734a",color:"white",fontWeight:700,fontSize:16,opacity:saving?.65:1}}>{saving?"저장 중...":"이 작업들을 팜비서 일정에 등록"}</button>
   {message&&<p role="status" style={{padding:12,borderRadius:10,background:"#f1f7f2",lineHeight:1.6}}>{message}</p>}
   <Link href="/" style={{display:"inline-block",marginTop:18,color:"#28734a"}}>팜비서 홈으로 돌아가기</Link>
