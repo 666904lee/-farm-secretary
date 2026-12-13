@@ -525,8 +525,10 @@ export default function Home(){
    const base=new Date(cropStartDate+"T12:00:00");
    const items=(templates[cropCalendarCrop]||[]).map(t=>{const d=new Date(base);d.setDate(d.getDate()+t.days);return {title:cropCalendarCrop+" "+t.title,dueDate:d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),category:cropCalendarCrop==="벼"?"논농사":"밭농사",memo:cropCalendarRegion+" · 기준일 "+cropStartDate+" · "+t.memo+" (예상 점검일이며 실제 시기는 생육·날씨·품종에 맞춰 조정)",completed:false};});
    if(!items.length){setNotice("선택한 작물의 일정 자료가 없습니다.");return;}
-   if(user&&supabase){supabase.from("farm_tasks").insert(items.map(x=>({user_id:user.id,title:x.title,due_date:x.dueDate,category:x.category,memo:x.memo,completed:false}))).select("*").then(({data,error})=>{if(error){setNotice("일정 저장 실패: "+error.message);return;}setFarmTasks(prev=>[...(data||[]).map((x:any)=>({id:x.id,title:x.title,dueDate:x.due_date,category:x.category,memo:x.memo,completed:x.completed})),...prev]);setNotice(items.length+"개의 예상 재배 일정을 저장했어요.");});}
-   else{setFarmTasks(prev=>[...items.map((x,i)=>({id:Date.now()+i,...x})),...prev]);setNotice(items.length+"개의 예상 재배 일정을 저장했어요.");}
+   const newItems=items.filter(x=>!farmTasks.some(t=>!t.completed&&t.title===x.title&&t.dueDate===x.dueDate));
+   if(!newItems.length){setNotice("같은 파종일 기준의 재배 일정이 이미 등록되어 있어요.");return;}
+   if(user&&supabase){supabase.from("farm_tasks").insert(newItems.map(x=>({user_id:user.id,title:x.title,due_date:x.dueDate,category:x.category,memo:x.memo,completed:false}))).select("*").then(({data,error})=>{if(error){setNotice("일정 저장 실패: "+error.message);return;}setFarmTasks(prev=>[...(data||[]).map((x:any)=>({id:x.id,title:x.title,dueDate:x.due_date,category:x.category,memo:x.memo,completed:x.completed})),...prev]);setNotice(newItems.length+"개의 새 예상 재배 일정을 저장했어요. 기존 일정 "+(items.length-newItems.length)+"건은 중복이라 건너뛰었어요.");});}
+   else{setFarmTasks(prev=>[...newItems.map((x,i)=>({id:Date.now()+i,...x})),...prev]);setNotice(newItems.length+"개의 새 예상 재배 일정을 저장했어요. 기존 일정 "+(items.length-newItems.length)+"건은 중복이라 건너뛰었어요.");}
  }
  function prepareConsultation(){
    const q=consultQuestion.trim();
