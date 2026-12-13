@@ -1,0 +1,67 @@
+"use client";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { getSupabaseBrowserClient } from "../../../lib/supabase/client";
+
+type Stage = { label: string; month: number; day: number; category: string; memo: string };
+const plans: Record<string, Stage[]> = {
+ "벼":[{label:"벼 종자 준비·육묘",month:4,day:25,category:"논농사",memo:"종자 소독·침종·파종과 못자리 상태를 지역 재배력에 맞춰 확인하세요."},{label:"모내기",month:5,day:25,category:"논농사",memo:"논 정지·물관리와 모 상태를 확인하고 지역 적기에 이앙하세요."},{label:"벼 수확",month:10,day:15,category:"논농사",memo:"품종별 수확 적기와 수분·기상·건조장 상황을 확인하세요."}],
+ "콩":[{label:"콩 파종",month:5,day:25,category:"밭농사",memo:"토양 온도와 배수 상태를 확인하고 파종하세요."},{label:"콩 생육·잡초 점검",month:6,day:20,category:"밭농사",memo:"결주·잡초·병해충을 살펴보세요."},{label:"콩 수확",month:10,day:15,category:"밭농사",memo:"꼬투리와 종실 수분 상태를 확인해 수확하세요."}],
+ "옥수수(봄)":[{label:"봄 옥수수 파종",month:4,day:20,category:"밭농사",memo:"지온과 서리 위험을 확인하세요."},{label:"옥수수 생육 점검",month:6,day:15,category:"밭농사",memo:"웃거름·배수·병해충을 점검하세요."},{label:"봄 옥수수 수확",month:8,day:1,category:"밭농사",memo:"풋옥수수는 이삭 여뭄과 품질을 확인해 수확하세요."}],
+ "감자(봄)":[{label:"봄감자 파종",month:3,day:25,category:"밭농사",memo:"씨감자 절단면과 토양 수분·온도를 확인하세요."},{label:"봄감자 북주기·생육 점검",month:5,day:10,category:"밭농사",memo:"북주기와 병해충 발생을 살펴보세요."},{label:"봄감자 수확",month:6,day:30,category:"밭농사",memo:"줄기 상태와 감자 표피를 확인해 수확하세요."}],
+ "고구마":[{label:"고구마 순 심기",month:5,day:25,category:"밭농사",memo:"서리 위험과 토양 수분을 확인하세요."},{label:"고구마 덩굴·배수 점검",month:7,day:15,category:"밭농사",memo:"과습과 생육 상태를 확인하세요."},{label:"고구마 수확",month:10,day:1,category:"밭농사",memo:"서리 전에 수확하고 상처와 저장 조건을 관리하세요."}],
+ "참깨":[{label:"참깨 파종",month:5,day:25,category:"밭농사",memo:"배수와 파종 깊이를 확인하세요."},{label:"참깨 꽃·병해충 점검",month:7,day:15,category:"밭농사",memo:"도복과 병해충 발생을 살펴보세요."},{label:"참깨 수확",month:9,day:5,category:"밭농사",memo:"꼬투리 성숙과 탈립 위험을 확인하세요."}],
+ "들깨":[{label:"들깨 파종·육묘",month:6,day:20,category:"밭농사",memo:"재배 목적에 따라 직파·육묘 일정을 조정하세요."},{label:"들깨 모종 정식",month:7,day:10,category:"밭농사",memo:"활착과 초기 잡초를 확인하세요."},{label:"들깨 수확",month:10,day:5,category:"밭농사",memo:"종실 성숙과 탈립 위험을 확인하세요."}],
+ "마늘":[{label:"마늘 파종(쪽 심기)",month:10,day:10,category:"밭농사",memo:"한지형·난지형 및 지역에 맞는 파종 적기를 확인하세요."},{label:"마늘 생육·월동 점검",month:3,day:15,category:"밭농사",memo:"배수·웃거름·병해충을 확인하세요."},{label:"마늘 수확",month:6,day:5,category:"밭농사",memo:"잎 상태와 구 비대를 확인해 수확하세요."}],
+ "양파":[{label:"양파 육묘",month:9,day:1,category:"밭농사",memo:"품종과 지역에 맞춰 파종·육묘 상태를 관리하세요."},{label:"양파 모종 정식",month:10,day:25,category:"밭농사",memo:"모종 크기와 활착 조건을 확인하세요."},{label:"양파 수확",month:6,day:1,category:"밭농사",memo:"도복과 구의 성숙 상태를 확인하세요."}],
+ "김장배추":[{label:"김장배추 육묘",month:8,day:10,category:"밭농사",memo:"고온기 육묘와 물관리를 주의하세요."},{label:"김장배추 정식",month:9,day:1,category:"밭농사",memo:"본밭 준비와 활착 상태를 확인하세요."},{label:"김장배추 수확",month:11,day:10,category:"밭농사",memo:"결구 상태와 한파 예보를 확인하세요."}],
+ "김장무":[{label:"김장무 파종",month:8,day:20,category:"밭농사",memo:"토양 수분과 파종 간격을 확인하세요."},{label:"김장무 솎음·생육 점검",month:9,day:10,category:"밭농사",memo:"솎음과 배수·병해충을 살펴보세요."},{label:"김장무 수확",month:11,day:1,category:"밭농사",memo:"뿌리 비대와 기온을 확인해 수확하세요."}],
+ "고추":[{label:"고추 육묘·모종 준비",month:2,day:15,category:"밭농사",memo:"육묘 온도와 모종 상태를 관리하세요."},{label:"고추 모종 정식",month:5,day:5,category:"밭농사",memo:"늦서리와 야간 저온 위험을 확인하세요."},{label:"고추 수확 시작",month:7,day:20,category:"밭농사",memo:"착색과 품질을 확인하며 여러 차례 수확하세요."}],
+ "상추":[{label:"상추 파종·육묘",month:3,day:15,category:"밭농사",memo:"봄·가을 재배에 맞춰 파종 시기를 조절하세요."},{label:"상추 정식",month:4,day:5,category:"밭농사",memo:"활착과 토양 수분을 확인하세요."},{label:"상추 첫 수확",month:5,day:10,category:"밭농사",memo:"잎 크기와 품질을 확인해 수확하세요."}]
+};
+const cropNames = Object.keys(plans);
+const iso = (year:number, month:number, day:number) => `${year}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+export default function CropPlannerPage(){
+ const [crop,setCrop]=useState("벼");
+ const [year,setYear]=useState(new Date().getFullYear());
+ const [region,setRegion]=useState("충북·경기 중부 평야");
+ const [dates,setDates]=useState<Record<string,string>>({});
+ const [message,setMessage]=useState("");
+ const [saving,setSaving]=useState(false);
+ const stages=useMemo(()=>plans[crop].map((stage,i)=>({...stage,date:dates[String(i)]||iso(year,stage.month,stage.day)})),[crop,year,dates]);
+ function changeCrop(value:string){setCrop(value);setDates({});setMessage("");}
+ async function saveTasks(){
+  const client=getSupabaseBrowserClient();
+  if(!client){setMessage("로그인 연결을 확인할 수 없습니다. 팜비서 계정으로 로그인한 뒤 다시 시도해 주세요.");return;}
+  setSaving(true);setMessage("");
+  const {data:{user},error:authError}=await client.auth.getUser();
+  if(authError||!user){setSaving(false);setMessage("먼저 팜비서에 로그인해 주세요.");return;}
+  const rows=stages.map(x=>({user_id:user.id,title:`${crop} ${x.label}`,due_date:x.date,category:x.category,memo:`[작물 일정 · ${region}] ${x.memo}`,completed:false}));
+  const {data:existing,error:readError}=await client.from("farm_tasks").select("title,due_date").eq("user_id",user.id).in("title",rows.map(x=>x.title));
+  if(readError){setSaving(false);setMessage("기존 일정을 확인하지 못했습니다: "+readError.message);return;}
+  const existingKeys=new Set((existing||[]).map(x=>x.title+"|"+x.due_date));
+  const fresh=rows.filter(x=>!existingKeys.has(x.title+"|"+x.due_date));
+  if(!fresh.length){setSaving(false);setMessage("같은 작물의 일정이 이미 등록되어 있습니다.");return;}
+  const {error}=await client.from("farm_tasks").insert(fresh);
+  setSaving(false);
+  if(error){setMessage("일정 저장에 실패했습니다: "+error.message);return;}
+  setMessage(`${fresh.length}개 작업을 팜비서 일정에 저장했습니다.${fresh.length<rows.length?" 이미 등록된 일정은 중복 저장하지 않았습니다.":""}`);
+ }
+ return <main style={{maxWidth:760,margin:"0 auto",padding:"24px 16px 56px",fontFamily:"system-ui,sans-serif",color:"#183326"}}>
+  <Link href="/guide/crop-calendar" style={{color:"#28734a",textDecoration:"none"}}>← 작물 재배 달력</Link>
+  <p style={{marginTop:26,color:"#39805a",fontWeight:700}}>FARM SECRETARY · 작물 일정 등록</p>
+  <h1 style={{fontSize:28,lineHeight:1.3}}>작물별 농작업 일정 자동 만들기</h1>
+  <p style={{color:"#52645a",lineHeight:1.7}}>작물과 지역을 선택하면 파종·정식·수확 등 기본 작업일을 제안합니다. 날짜는 저장 전에 직접 바꿀 수 있습니다.</p>
+  <section style={{padding:16,background:"#f1f7f2",borderRadius:14,display:"grid",gap:12}}>
+   <label style={{display:"grid",gap:6,fontWeight:700}}>작물 선택<select value={crop} onChange={e=>changeCrop(e.target.value)} style={{padding:12,borderRadius:8,border:"1px solid #ccd9ce",background:"white"}}>{cropNames.map(x=><option key={x}>{x}</option>)}</select></label>
+   <label style={{display:"grid",gap:6,fontWeight:700}}>재배 연도<select value={year} onChange={e=>{setYear(Number(e.target.value));setDates({});}} style={{padding:12,borderRadius:8,border:"1px solid #ccd9ce",background:"white"}}>{[new Date().getFullYear(),new Date().getFullYear()+1].map(x=><option key={x} value={x}>{x}년</option>)}</select></label>
+   <label style={{display:"grid",gap:6,fontWeight:700}}>재배 지역<select value={region} onChange={e=>setRegion(e.target.value)} style={{padding:12,borderRadius:8,border:"1px solid #ccd9ce",background:"white"}}>{["충북·경기 중부 평야","강원 산간","충남·전북 평야","경북·경남 내륙","전남·경남 남부","제주"].map(x=><option key={x}>{x}</option>)}</select></label>
+  </section>
+  <h2 style={{fontSize:20,marginTop:24}}>등록할 작업 날짜</h2>
+  <div style={{display:"grid",gap:10}}>{stages.map((x,i)=><article key={i} style={{border:"1px solid #dce8df",borderRadius:12,padding:14,background:"white"}}><b>{x.label}</b><p style={{fontSize:13,color:"#68786e",lineHeight:1.5,margin:"6px 0 10px"}}>{x.memo}</p><label style={{display:"grid",gap:6,fontSize:13}}>예정일<input type="date" value={x.date} onChange={e=>setDates(prev=>({...prev,[String(i)]:e.target.value}))} style={{padding:10,border:"1px solid #ccd9ce",borderRadius:8}}/></label></article>)}</div>
+  <p style={{fontSize:12,color:"#6b776f",lineHeight:1.65,marginTop:16}}>날짜는 중부 평야 노지재배를 중심으로 한 예시입니다. 지역·고도·품종·재배 방식·기상에 따라 달라지므로 농업기술센터의 해당 연도 재배력을 확인하고 저장 전 날짜를 조정하세요. 지역 선택은 일정에 메모로 남기며, 현재는 지역별 날짜를 자동 보정하지 않습니다.</p>
+  <button onClick={saveTasks} disabled={saving} style={{width:"100%",padding:14,border:0,borderRadius:10,background:"#28734a",color:"white",fontWeight:700,fontSize:16,opacity:saving?.65:1}}>{saving?"저장 중...":"이 작업들을 팜비서 일정에 등록"}</button>
+  {message&&<p role="status" style={{padding:12,borderRadius:10,background:"#f1f7f2",lineHeight:1.6}}>{message}</p>}
+  <Link href="/" style={{display:"inline-block",marginTop:18,color:"#28734a"}}>팜비서 홈으로 돌아가기</Link>
+ </main>;
+}
