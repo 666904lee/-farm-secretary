@@ -98,6 +98,7 @@ export default function CropPlannerPage(){
    <label style={{display:"grid",gap:6,fontWeight:700}}>재배 연도<select value={year} onChange={e=>{setYear(Number(e.target.value));setDates({});}} style={{padding:12,borderRadius:8,border:"1px solid #ccd9ce",background:"white"}}>{[new Date().getFullYear(),new Date().getFullYear()+1].map(x=><option key={x} value={x}>{x}년</option>)}</select></label>
    <label style={{display:"grid",gap:6,fontWeight:700}}>재배 지역<select value={region} onChange={e=>setRegion(e.target.value)} style={{padding:12,borderRadius:8,border:"1px solid #ccd9ce",background:"white"}}>{["충북·경기 중부 평야","강원 산간","충남·전북 평야","경북·경남 내륙","전남·경남 남부","제주"].map(x=><option key={x}>{x}</option>)}</select></label>
   </section>
+  <p style={{marginTop:18}}><Link href="/guide/fertilizer-summary" style={{color:"#28734a",fontWeight:700}}>비료 사용량·비용 집계 보기 →</Link></p>
   <h2 style={{fontSize:20,marginTop:24}}>등록할 작업 날짜</h2>
   <div style={{display:"grid",gap:10}}>{stages.map((x,i)=><article key={i} style={{border:"1px solid #dce8df",borderRadius:12,padding:14,background:"white"}}><b>{x.label}</b><p style={{fontSize:13,color:"#68786e",lineHeight:1.5,margin:"6px 0 10px"}}>{x.memo}</p><label style={{display:"grid",gap:6,fontSize:13}}>예정일<input type="date" value={x.date} onChange={e=>setDates(prev=>({...prev,[String(i)]:e.target.value}))} style={{padding:10,border:"1px solid #ccd9ce",borderRadius:8}}/></label>
    {x.category==="시비"&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginTop:10}}>
