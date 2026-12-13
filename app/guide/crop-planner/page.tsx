@@ -45,7 +45,7 @@ export default function CropPlannerPage(){
  const [year,setYear]=useState(new Date().getFullYear());
  const [region,setRegion]=useState("충북·경기 중부 평야");
  const [dates,setDates]=useState<Record<string,string>>({});
- const [fertilizerDetails,setFertilizerDetails]=useState<Record<string,{product:string;amount:string;unit:string}>>({});
+ const [fertilizerDetails,setFertilizerDetails]=useState<Record<string,{product:string;amount:string;unit:string;unitPrice:string}>>({});
  const [message,setMessage]=useState("");
  const [saving,setSaving]=useState(false);
  const stages=useMemo(()=>[...plans[crop],...fertilizerStages[crop]].map((stage,i)=>{
@@ -60,8 +60,8 @@ export default function CropPlannerPage(){
   return {...stage,date:dates[String(i)]||iso(year,month,day)};
  }),[crop,year,region,dates]);
  function changeCrop(value:string){setCrop(value);setDates({});setFertilizerDetails({});setMessage("");}
- function updateFertilizer(index:number,field:"product"|"amount"|"unit",value:string){
-  setFertilizerDetails(prev=>({...prev,[String(index)]:{product:prev[String(index)]?.product||"",amount:prev[String(index)]?.amount||"",unit:prev[String(index)]?.unit||"kg", [field]:value}}));
+ function updateFertilizer(index:number,field:"product"|"amount"|"unit"|"unitPrice",value:string){
+  setFertilizerDetails(prev=>({...prev,[String(index)]:{product:prev[String(index)]?.product||"",amount:prev[String(index)]?.amount||"",unit:prev[String(index)]?.unit||"kg", unitPrice:prev[String(index)]?.unitPrice||"", [field]:value}}));
  }
  async function saveTasks(){
   const client=getSupabaseBrowserClient();
@@ -82,9 +82,11 @@ export default function CropPlannerPage(){
   const fresh=rows.filter(x=>!existingKeys.has(x.title+"|"+x.due_date));
   if(!fresh.length){setSaving(false);setMessage("같은 작물의 일정이 이미 등록되어 있습니다.");return;}
   const {error}=await client.from("farm_tasks").insert(fresh);
+  if(error){setSaving(false);setMessage("일정 저장에 실패했습니다: "+error.message);return;}
+  const fertilizerRows=stages.flatMap((stage,i)=>{const d=fertilizerDetails[String(i)];const quantity=Number(d?.amount||0);const unitPrice=Number(d?.unitPrice||0);if(stage.category!=="시비"||!d?.product?.trim()||quantity<=0)return [];return [{user_id:user.id,applied_on:stage.date,field_name:"",crop_name:crop,input_type:"비료",product_name:d.product.trim(),quantity,unit:d.unit||"kg",unit_price:unitPrice,total_cost:Math.round(quantity*unitPrice),target:"",memo:"작물 일정 자동 등록 · "+region}];});
+  if(fertilizerRows.length){const {error:inputError}=await client.from("farm_input_records").insert(fertilizerRows);if(inputError){setSaving(false);setMessage("작업 일정은 저장했지만 비료 원장 저장에 실패했습니다. 비용 컬럼 SQL을 먼저 적용해 주세요. "+inputError.message);return;}}
   setSaving(false);
-  if(error){setMessage("일정 저장에 실패했습니다: "+error.message);return;}
-  setMessage(`${fresh.length}개 작업을 팜비서 일정에 저장했습니다.${fresh.length<rows.length?" 이미 등록된 일정은 중복 저장하지 않았습니다.":""}`);
+  setMessage(fresh.length+"개 작업과 비료 기록 "+fertilizerRows.length+"건을 저장했습니다."+(fresh.length<rows.length?" 이미 등록된 일정은 중복 저장하지 않았습니다.":""));
  }
  return <main style={{maxWidth:760,margin:"0 auto",padding:"24px 16px 56px",fontFamily:"system-ui,sans-serif",color:"#183326"}}>
   <Link href="/guide/crop-calendar" style={{color:"#28734a",textDecoration:"none"}}>← 작물 재배 달력</Link>
@@ -101,9 +103,9 @@ export default function CropPlannerPage(){
    {x.category==="시비"&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginTop:10}}>
     <label style={{display:"grid",gap:5,fontSize:13}}>비료 종류<input value={fertilizerDetails[String(i)]?.product||""} onChange={e=>updateFertilizer(i,"product",e.target.value)} placeholder="예: 복합비료 21-17-17" style={{minWidth:0,padding:10,border:"1px solid #ccd9ce",borderRadius:8}}/></label>
     <label style={{display:"grid",gap:5,fontSize:13}}>사용량<input value={fertilizerDetails[String(i)]?.amount||""} onChange={e=>updateFertilizer(i,"amount",e.target.value)} placeholder="예: 20" style={{minWidth:0,padding:10,border:"1px solid #ccd9ce",borderRadius:8}}/></label>
-    <label style={{display:"grid",gap:5,fontSize:13}}>단위<select value={fertilizerDetails[String(i)]?.unit||"kg"} onChange={e=>updateFertilizer(i,"unit",e.target.value)} style={{padding:10,border:"1px solid #ccd9ce",borderRadius:8,background:"white"}}>{["kg","포","g","L","ml","톤"].map(unit=><option key={unit}>{unit}</option>)}</select></label>
+    <label style={{display:"grid",gap:5,fontSize:13}}>단위<select value={fertilizerDetails[String(i)]?.unit||"kg"} onChange={e=>updateFertilizer(i,"unit",e.target.value)} style={{padding:10,border:"1px solid #ccd9ce",borderRadius:8,background:"white"}}>{["kg","포","g","L","ml","톤"].map(unit=><option key={unit}>{unit}</option>)}</select></label><label style={{display:"grid",gap:5,fontSize:13}}>단위당 가격(원)<input inputMode="numeric" value={fertilizerDetails[String(i)]?.unitPrice||""} onChange={e=>updateFertilizer(i,"unitPrice",e.target.value.replace(/[^0-9.]/g,""))} placeholder="예: 25000" style={{padding:10,border:"1px solid #ccd9ce",borderRadius:8}}/></label>
    </div>}</article>)}</div>
-  <p style={{fontSize:12,color:"#6b776f",lineHeight:1.65,marginTop:16}}>콩은 농촌진흥청 농사로의 중부·남부 재배력에 맞춰 지역 선택에 따라 파종·생육 점검·수확 참고일을 다르게 제안합니다. 그 밖의 작물은 아직 중부 평야 기준 예시일을 사용합니다. 비료 종류와 사용량은 작업별로 직접 입력할 수 있으며 일정 메모에 함께 저장됩니다. 실제 시비량은 토양검정과 농업기술센터의 시비처방을 우선하세요. 모든 날짜는 품종·고도·작형·기상에 따라 달라질 수 있으므로 해당 연도 재배력을 확인하고 저장 전에 직접 조정하세요. 참고: 농사로 콩 농작업 일정(https://www.nongsaro.go.kr/portal/ps/psb/psbl/workScheduleDtl.ps?cntntsNo=30715&menuId=PS00087).</p>
+  <p style={{fontSize:12,color:"#6b776f",lineHeight:1.65,marginTop:16}}>콩은 농촌진흥청 농사로의 중부·남부 재배력에 맞춰 지역 선택에 따라 파종·생육 점검·수확 참고일을 다르게 제안합니다. 그 밖의 작물은 아직 중부 평야 기준 예시일을 사용합니다. 비료 종류·사용량·단위당 가격을 입력하면 비료 원장에도 자동 저장되어 비용 합계에 반영됩니다. 실제 시비량은 토양검정과 농업기술센터의 시비처방을 우선하세요. 모든 날짜는 품종·고도·작형·기상에 따라 달라질 수 있으므로 해당 연도 재배력을 확인하고 저장 전에 직접 조정하세요. 참고: 농사로 콩 농작업 일정(https://www.nongsaro.go.kr/portal/ps/psb/psbl/workScheduleDtl.ps?cntntsNo=30715&menuId=PS00087).</p>
   <button onClick={saveTasks} disabled={saving} style={{width:"100%",padding:14,border:0,borderRadius:10,background:"#28734a",color:"white",fontWeight:700,fontSize:16,opacity:saving?.65:1}}>{saving?"저장 중...":"이 작업들을 팜비서 일정에 등록"}</button>
   {message&&<p role="status" style={{padding:12,borderRadius:10,background:"#f1f7f2",lineHeight:1.6}}>{message}</p>}
   <Link href="/" style={{display:"inline-block",marginTop:18,color:"#28734a"}}>팜비서 홈으로 돌아가기</Link>
