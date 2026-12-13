@@ -12,11 +12,7 @@ drop policy if exists "community profiles readable by authenticated" on public.f
 create policy "community profiles readable by authenticated" on public.farm_community_profiles
   for select to authenticated using (true);
 drop policy if exists "community profile owner insert" on public.farm_community_profiles;
-create policy "community profile owner insert" on public.farm_community_profiles
-  for insert to authenticated with check (auth.uid() = user_id);
 drop policy if exists "community profile owner update" on public.farm_community_profiles;
-create policy "community profile owner update" on public.farm_community_profiles
-  for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 create table if not exists public.farm_attendance (
   id uuid primary key default gen_random_uuid(),
@@ -93,8 +89,12 @@ declare
 begin
   if v_user is null then raise exception '로그인이 필요합니다.'; end if;
 
-  insert into public.farm_community_profiles(user_id)
-  values (v_user) on conflict (user_id) do nothing;
+  insert into public.farm_community_profiles(user_id, display_name, region)
+  select v_user,
+    coalesce(nullif(trim(raw_user_meta_data->>'display_name'), ''), '농업인'),
+    coalesce(nullif(trim(raw_user_meta_data->>'region'), ''), '')
+  from auth.users where id = v_user
+  on conflict (user_id) do nothing;
 
   insert into public.farm_attendance(user_id, attended_on, points_awarded)
   values (v_user, v_today, 10)
