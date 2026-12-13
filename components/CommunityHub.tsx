@@ -76,9 +76,12 @@ export default function CommunityHub({ user, supabase }: { user: User | null; su
   }
 
   const nextRank = rankSteps.find(x => x.points > profile.points);
-  const earnedRanks = rankSteps.filter(x => x.points <= profile.points);\n  const progressStart = earnedRanks.length ? earnedRanks[earnedRanks.length - 1].points : 0;
+  const earnedRanks = rankSteps.filter(x => x.points <= profile.points);
+  const progressStart = earnedRanks.length ? earnedRanks[earnedRanks.length - 1].points : 0;
   const progress = nextRank ? Math.max(0, Math.min(100, ((profile.points - progressStart) / (nextRank.points - progressStart)) * 100)) : 100;
-  const now = new Date();\n  const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;\n  const checkedToday = attendance.includes(todayKey);
+  const now = new Date();
+  const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const checkedToday = attendance.includes(todayKey);
 
   if (!supabase || !user) {
     return <section className="panel" style={{ marginTop: 16 }}>
