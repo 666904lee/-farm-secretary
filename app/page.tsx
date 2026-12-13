@@ -183,7 +183,7 @@ export default function Home(){
 
     const profileRes=await supabase.from("farm_profiles").select("farm_name,region,paddy_area_pyeong,field_area_pyeong,cattle_count").eq("id",user.id).maybeSingle();
     if(profileRes.error)throw profileRes.error;
-    const current=profileRes.data||{};
+    const current:any=profileRes.data||{};
     const mergedProfile={
       farm_name:current.farm_name||String(profile.farmName||""),
       region:current.region||String(profile.farmRegion||""),
