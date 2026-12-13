@@ -37,7 +37,7 @@ export default function CropCalendarPage(){
     {["전체","식량작물","밭작물","특용작물","채소"].map(x=><option key={x}>{x}</option>)}
    </select>
   </section>
-  <h2 style={{fontSize:21,marginTop:26}}>{month}월 작업 작물</h2>
+  <section style={{marginTop:20,padding:16,background:"#eaf5ec",borderRadius:14}}><b style={{display:"block",fontSize:17}}>내 농장 작업 일정 만들기</b><p style={{fontSize:13,lineHeight:1.6,color:"#52645a"}}>작물을 선택하고 파종·정식·수확 예정일을 조정한 뒤 팜비서 일정에 한 번에 등록할 수 있습니다.</p><Link href="/guide/crop-planner" style={{display:"inline-block",padding:"11px 15px",borderRadius:9,background:"#28734a",color:"white",fontWeight:700,textDecoration:"none"}}>작물 일정 자동 등록하기 →</Link></section>\n  <h2 style={{fontSize:21,marginTop:26}}>{month}월 작업 작물</h2>
   {filtered.length? <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))",gap:12}}>
    {filtered.map(c=><article key={c.name} style={{border:"1px solid #dce8df",borderRadius:14,padding:16,background:"white"}}>
     <div style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"center"}}><h3 style={{fontSize:19,margin:0}}>{c.name}</h3><span style={{fontSize:11,color:"#28734a",fontWeight:700}}>{c.kind}</span></div>
