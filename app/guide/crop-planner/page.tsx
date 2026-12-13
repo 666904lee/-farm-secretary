@@ -80,14 +80,32 @@ export default function CropPlannerPage(){
   if(readError){setSaving(false);setMessage("기존 일정을 확인하지 못했습니다: "+readError.message);return;}
   const existingKeys=new Set((existing||[]).map(x=>x.title+"|"+x.due_date));
   const fresh=rows.filter(x=>!existingKeys.has(x.title+"|"+x.due_date));
-  if(!fresh.length){setSaving(false);setMessage("같은 작물의 일정이 이미 등록되어 있습니다.");return;}
-  const {error}=await client.from("farm_tasks").insert(fresh);
-  if(error){setSaving(false);setMessage("일정 저장에 실패했습니다: "+error.message);return;}
-  const freshKeys=new Set(fresh.map(task=>task.title+"|"+task.due_date));
-  const fertilizerRows=stages.flatMap((stage,i)=>{const d=fertilizerDetails[String(i)];const quantity=Number(d?.amount||0);const unitPrice=Number(d?.unitPrice||0);const title=crop+" "+stage.label;if(stage.category!=="시비"||!freshKeys.has(title+"|"+stage.date)||!d?.product?.trim()||quantity<=0)return [];return [{user_id:user.id,applied_on:stage.date,field_name:"",crop_name:crop,input_type:"비료",product_name:d.product.trim(),quantity,unit:d.unit||"kg",unit_price:unitPrice,total_cost:Math.round(quantity*unitPrice),target:"",memo:"작물 일정 자동 등록 · "+region}];});
-  if(fertilizerRows.length){const {error:inputError}=await client.from("farm_input_records").insert(fertilizerRows);if(inputError){setSaving(false);setMessage("작업 일정은 저장했지만 비료 원장 저장에 실패했습니다. 비용 컬럼 SQL을 먼저 적용해 주세요. "+inputError.message);return;}}
+  if(fresh.length){
+   const {error}=await client.from("farm_tasks").insert(fresh);
+   if(error){setSaving(false);setMessage("일정 저장에 실패했습니다: "+error.message);return;}
+  }
+  // 일정 저장이 이미 끝난 뒤 비료 원장 저장만 실패했더라도 재시도하면 누락분을 보충합니다.
+  const fertilizerStagesToSave=stages.flatMap((stage,i)=>{
+   const d=fertilizerDetails[String(i)];
+   const quantity=Number(d?.amount||0);
+   const unitPrice=Number(d?.unitPrice||0);
+   if(stage.category!=="시비"||!d?.product?.trim()||quantity<=0)return [];
+   return [{user_id:user.id,applied_on:stage.date,field_name:"",crop_name:crop,input_type:"비료",product_name:d.product.trim(),quantity,unit:d.unit||"kg",unit_price:unitPrice,total_cost:Math.round(quantity*unitPrice),target:"",memo:"작물 일정 자동 등록 · "+region}];
+  });
+  let savedFertilizerCount=0;
+  if(fertilizerStagesToSave.length){
+   const {data:existingInputs,error:inputReadError}=await client.from("farm_input_records").select("applied_on,crop_name,product_name,quantity").eq("user_id",user.id).eq("input_type","비료").eq("crop_name",crop).in("applied_on",fertilizerStagesToSave.map(x=>x.applied_on));
+   if(inputReadError){setSaving(false);setMessage("작업 일정은 저장했지만 기존 비료 기록을 확인하지 못했습니다: "+inputReadError.message);return;}
+   const inputKeys=new Set((existingInputs||[]).map(x=>x.applied_on+"|"+x.crop_name+"|"+x.product_name+"|"+Number(x.quantity)));
+   const missingInputs=fertilizerStagesToSave.filter(x=>!inputKeys.has(x.applied_on+"|"+x.crop_name+"|"+x.product_name+"|"+Number(x.quantity)));
+   if(missingInputs.length){
+    const {error:inputError}=await client.from("farm_input_records").insert(missingInputs);
+    if(inputError){setSaving(false);setMessage("작업 일정은 저장했지만 비료 원장 저장에 실패했습니다. 비용 컬럼 SQL 적용 여부를 확인해 주세요. "+inputError.message);return;}
+    savedFertilizerCount=missingInputs.length;
+   }
+  }
   setSaving(false);
-  setMessage(fresh.length+"개 작업과 비료 기록 "+fertilizerRows.length+"건을 저장했습니다."+(fresh.length<rows.length?" 이미 등록된 일정은 중복 저장하지 않았습니다.":""));
+  setMessage(fresh.length+"개 새 작업과 비료 기록 "+savedFertilizerCount+"건을 저장했습니다."+(fresh.length<rows.length?" 기존 작업 일정은 중복 저장하지 않았습니다.":"")+(fertilizerStagesToSave.length>savedFertilizerCount?" 이미 등록된 비료 기록은 중복 저장하지 않았습니다.":""));
  }
  return <main style={{maxWidth:760,margin:"0 auto",padding:"24px 16px 56px",fontFamily:"system-ui,sans-serif",color:"#183326"}}>
   <Link href="/guide/crop-calendar" style={{color:"#28734a",textDecoration:"none"}}>← 작물 재배 달력</Link>
