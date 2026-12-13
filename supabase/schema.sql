@@ -297,6 +297,8 @@ create table if not exists public.farm_input_records (
   product_name text not null,
   quantity numeric(14,3) not null check (quantity > 0),
   unit text not null default '기타',
+  unit_price numeric(14,2) not null default 0 check (unit_price >= 0),
+  total_cost numeric(14,2) not null default 0 check (total_cost >= 0),
   area_pyeong numeric(14,2) check (area_pyeong is null or area_pyeong > 0),
   target text not null default '',
   memo text not null default '',
