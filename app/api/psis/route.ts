@@ -25,7 +25,7 @@ function parsePsisXml(xml: string) {
   const errorMsg = readTag(xml, "errorMsg");
   if (errorCode) return { errorCode, errorMsg };
 
-  const items = [...xml.matchAll(/<item>([\\s\\S]*?)<\\/item>/gi)].map((match) => {
+  const items = xml.split("<item>").slice(1).map((part) => {\n    const itemXml = part.split("</item>")[0];
     const item: Record<string, string> = {};
     const fields = [
       "pestiCode", "diseaseUseSeq", "cropName", "diseaseWeedName",
@@ -34,7 +34,7 @@ function parsePsisXml(xml: string) {
       "pestiUse", "dilutUnit", "useSuittime", "useNum",
     ];
     for (const field of fields) {
-      const value = readTag(match[1], field);
+      const value = readTag(itemXml, field);
       if (value) item[field] = value;
     }
     return item;
