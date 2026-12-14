@@ -25,8 +25,8 @@ export default function PesticideLookup() {
       if (!response.ok || data?.ok !== true) {
         setMessage(data?.message || "농약정보를 불러오지 못했습니다.");
       } else {
-        setResult(data.data);
-        setMessage("농약안전정보시스템 응답을 받았습니다. 아래 내용을 확인하세요.");
+        setResult({ totalCount: data.totalCount, items: data.items ?? [] });
+        setMessage(`농약안전정보시스템 조회 완료: ${data.totalCount ?? data.items?.length ?? 0}건`);
       }
     } catch {
       setMessage("연결에 실패했습니다. 잠시 후 다시 시도해 주세요.");
