@@ -46,6 +46,19 @@ export async function GET(request: NextRequest) {
     );
     const raw = await response.text();
     let data: unknown;
+    if (!raw.trim()) {
+      return NextResponse.json(
+        {
+          ok: false,
+          dataset: dataset.label,
+          message: "농촌진흥청 서버가 응답 본문 없이 응답했습니다.",
+          upstreamStatus: response.status,
+          upstreamContentType: response.headers.get("content-type"),
+          upstreamContentLength: response.headers.get("content-length"),
+        },
+        { status: 502 },
+      );
+    }
     try {
       data = JSON.parse(raw);
     } catch {
