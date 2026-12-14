@@ -5,10 +5,11 @@ export const dynamic = "force-dynamic";
 const PSIS_URL = "http://psis.rda.go.kr/openApi/service.do";
 
 export async function GET(request: NextRequest) {
-  const apiKey = process.env.PSIS_API_KEY;
+  // Prefer a dedicated PSIS key, but try the already-configured RDA key if needed.
+  const apiKey = process.env.PSIS_API_KEY || process.env.RDA_API_KEY;
   if (!apiKey) {
     return NextResponse.json(
-      { ok: false, message: "농약안전정보시스템 API 키가 서버에 등록되지 않았습니다." },
+      { ok: false, message: "농촌진흥청 API 인증키가 서버에 등록되지 않았습니다." },
       { status: 503 },
     );
   }
