@@ -2,7 +2,46 @@ import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-const PSIS_URL = "http://psis.rda.go.kr/openApi/service.do";
+const PSIS_URL = "https://psis.rda.go.kr/openApi/service.do";
+
+function decodeXml(value: string) {
+  return value
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([\da-f]+);/gi, (_, n: string) => String.fromCodePoint(parseInt(n, 16)));
+}
+
+function readTag(xml: string, name: string) {
+  const match = xml.match(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`, "i"));
+  return match ? decodeXml(match[1].trim()) : "";
+}
+
+function parsePsisXml(xml: string) {
+  const errorCode = readTag(xml, "errorCode");
+  const errorMsg = readTag(xml, "errorMsg");
+  if (errorCode) return { errorCode, errorMsg };
+
+  const items = [...xml.matchAll(/<item>([\\s\\S]*?)<\\/item>/gi)].map((match) => {
+    const item: Record<string, string> = {};
+    const fields = [
+      "pestiCode", "diseaseUseSeq", "cropName", "diseaseWeedName",
+      "useName", "pestiKorName", "pestiBrandName", "compName",
+      "pestiEngName", "regCpntQnty", "toxicName", "fishToxicGubun",
+      "pestiUse", "dilutUnit", "useSuittime", "useNum",
+    ];
+    for (const field of fields) {
+      const value = readTag(match[1], field);
+      if (value) item[field] = value;
+    }
+    return item;
+  });
+
+  return { totalCount: Number(readTag(xml, "totalCount") || items.length), items };
+}
 
 export async function GET(request: NextRequest) {
   // Prefer a dedicated PSIS key, but try the already-configured RDA key if needed.
@@ -18,7 +57,10 @@ export async function GET(request: NextRequest) {
   const params = new URLSearchParams({
     apiKey,
     serviceCode: "SVC01",
-    serviceType: "AA002",
+    // AA001 is the documented XML response. AA002 returns an HTML/Ajax shell.
+    serviceType: "AA001",
+    displayCount: "50",
+    startPoint: "1",
   });
 
   for (const name of [
@@ -32,35 +74,34 @@ export async function GET(request: NextRequest) {
     if (value) params.set(name, value);
   }
 
+  if (search.get("cropName")?.trim()) params.set("cropCheck", "Y");
+
   try {
     const response = await fetch(`${PSIS_URL}?${params.toString()}`, {
-      headers: { Accept: "application/json, text/plain, */*" },
+      headers: { Accept: "application/xml, text/xml, */*" },
       cache: "no-store",
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(20000),
     });
     const raw = await response.text();
 
-    if (!raw.trim()) {
+    if (!response.ok) {
       return NextResponse.json(
-        {
-          ok: false,
-          message: "농약안전정보시스템에서 빈 응답을 받았습니다.",
-          upstreamStatus: response.status,
-        },
+        { ok: false, message: "농약정보 조회에 실패했습니다.", upstreamStatus: response.status },
         { status: 502 },
       );
     }
 
-    let data: unknown;
-    try {
-      data = JSON.parse(raw);
-    } catch {
-      data = { raw: raw.slice(0, 4000) };
+    if (!raw.trim() || !raw.includes("<")) {
+      return NextResponse.json(
+        { ok: false, message: "농약안전정보시스템에서 올바른 XML 응답을 받지 못했습니다.", upstreamStatus: response.status },
+        { status: 502 },
+      );
     }
 
-    if (!response.ok) {
+    const data = parsePsisXml(raw);
+    if ("errorCode" in data) {
       return NextResponse.json(
-        { ok: false, message: "농약정보 조회에 실패했습니다.", upstreamStatus: response.status, data },
+        { ok: false, message: data.errorMsg || "농약 API 인증 또는 요청 항목을 확인해야 합니다.", errorCode: data.errorCode },
         { status: 502 },
       );
     }
@@ -69,7 +110,8 @@ export async function GET(request: NextRequest) {
       {
         ok: true,
         source: "농촌진흥청 농약안전정보시스템",
-        data,
+        totalCount: data.totalCount,
+        items: data.items,
       },
       { headers: { "Cache-Control": "s-maxage=900, stale-while-revalidate=3600" } },
     );
