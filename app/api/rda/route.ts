@@ -32,7 +32,8 @@ export async function GET(request: NextRequest) {
   const start = startDate.toISOString().slice(0, 10);
   const params = new URLSearchParams({
     apiKey,
-    searchStartDate: start,
+    dataId: dataset.id,
+    searchStartDate: "2000-01-01",
     searchEndDate: end,
     latestFirst: "true",
     pageNo: "1",
