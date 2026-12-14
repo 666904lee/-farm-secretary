@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-const DATASETS: Record<string, { id: string; label: string }> = {
-  weekly: { id: "14862", label: "주간농사정보" },
-  pesticide: { id: "14860", label: "농약등록정보" },
+const DATASETS: Record<string, { label: string; collectedOn: string }> = {
+  weekly: { label: "주간농사정보", collectedOn: "2026-08-10" },
+  pesticide: { label: "농약등록정보", collectedOn: "2026-08-08" },
 };
 
 export async function GET(request: NextRequest) {
@@ -25,19 +25,15 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const today = new Date();
-  const end = today.toISOString().slice(0, 10);
-  const startDate = new Date(today);
-  startDate.setDate(today.getDate() - 90);
-  const start = startDate.toISOString().slice(0, 10);
+  // The official dataset-specific API guide documents these six parameters.
+  // Its collection date is used as the initial query window to avoid empty ranges.
   const params = new URLSearchParams({
     apiKey,
-    dataId: dataset.id,
-    searchStartDate: "2000-01-01",
-    searchEndDate: end,
+    searchStartDate: dataset.collectedOn,
+    searchEndDate: dataset.collectedOn,
     latestFirst: "true",
     pageNo: "1",
-    pageSize: "50",
+    pageSize: "100",
   });
 
   try {
@@ -46,20 +42,21 @@ export async function GET(request: NextRequest) {
       { headers: { Accept: "application/json" }, cache: "no-store" },
     );
     const raw = await response.text();
-    let data: unknown;
+
     if (!raw.trim()) {
       return NextResponse.json(
         {
           ok: false,
           dataset: dataset.label,
-          message: "농촌진흥청 서버가 응답 본문 없이 응답했습니다.",
+          message: "농촌진흥청에서 조회된 데이터가 없습니다.",
           upstreamStatus: response.status,
-          upstreamContentType: response.headers.get("content-type"),
-          upstreamContentLength: response.headers.get("content-length"),
+          queryDate: dataset.collectedOn,
         },
-        { status: 502 },
+        { status: response.status === 204 ? 404 : 502 },
       );
     }
+
+    let data: unknown;
     try {
       data = JSON.parse(raw);
     } catch {
