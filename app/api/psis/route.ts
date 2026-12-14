@@ -45,11 +45,11 @@ function parsePsisXml(xml: string) {
 }
 
 export async function GET(request: NextRequest) {
-  // Prefer a dedicated PSIS key, but try the already-configured RDA key if needed.
-  const apiKey = process.env.PSIS_API_KEY || process.env.RDA_API_KEY;
+  // PSIS issues its own key; an ADP/RDA key is not interchangeable.
+  const apiKey = process.env.PSIS_API_KEY;
   if (!apiKey) {
     return NextResponse.json(
-      { ok: false, message: "농촌진흥청 API 인증키가 서버에 등록되지 않았습니다." },
+      { ok: false, message: "PSIS 전용 인증키가 아직 서버에 등록되지 않았습니다. ADP 인증키와 별도로 PSIS 인증키가 필요합니다." },
       { status: 503 },
     );
   }
