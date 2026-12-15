@@ -119,7 +119,7 @@ export default function Home(){
  useEffect(()=>{
    const preferred=mainCrops.split(/[,，/·\s]+/).map(x=>x.trim()).filter(Boolean);
    const match=preferred.map(name=>cropCalendarData.find(x=>x.crop===name)).find(Boolean);
-   if(match)setCropCalendarCrop(match.crop);
+   if(match){setCropCalendarCrop(match.crop);setFertCrop(match.crop);}
  },[mainCrops]);
 
  async function loadCloudData(userId:string){
