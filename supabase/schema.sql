@@ -352,3 +352,9 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
+
+-- 농장 맞춤 설정을 계정 클라우드에 저장 (기존 데이터 유지)
+alter table public.farm_profiles
+  add column if not exists farm_type text not null default '복합농',
+  add column if not exists main_crops text not null default '벼',
+  add column if not exists livestock_types text not null default '한우';
