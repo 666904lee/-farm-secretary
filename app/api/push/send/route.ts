@@ -13,14 +13,20 @@ export async function GET(request: NextRequest) {
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const publicKey = process.env.VAPID_PUBLIC_KEY;
+  // The browser and server use the same VAPID public key.
+  const publicKey = process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   const privateKey = process.env.VAPID_PRIVATE_KEY;
   const subject = process.env.VAPID_SUBJECT || "mailto:admin@farm-secretary.app";
   if (!url || !serviceKey || !publicKey || !privateKey) {
     return NextResponse.json({ error: "푸시 발송 환경변수가 설정되지 않았습니다." }, { status: 503 });
   }
 
-  webpush.setVapidDetails(subject, publicKey, privateKey);
+  try {
+    webpush.setVapidDetails(subject, publicKey, privateKey);
+  } catch {
+    return NextResponse.json({ error: "VAPID 키 설정을 확인해 주세요." }, { status: 503 });
+  }
+
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const today = new Date().toISOString().slice(0, 10);
   const { data: tasks, error: taskError } = await admin
@@ -34,22 +40,25 @@ export async function GET(request: NextRequest) {
   let sent = 0;
   let failed = 0;
   for (const task of tasks || []) {
+    // One delivery record represents the task notification for this user/day.
+    const { data: existing, error: logError } = await admin
+      .from("farm_push_delivery_log")
+      .select("id")
+      .eq("user_id", task.user_id)
+      .eq("task_id", task.id)
+      .eq("due_date", today)
+      .maybeSingle();
+    if (logError) { failed++; continue; }
+    if (existing) continue;
+
     const { data: subscriptions, error: subError } = await admin
       .from("farm_push_subscriptions")
       .select("id,subscription")
       .eq("user_id", task.user_id);
     if (subError) { failed++; continue; }
 
+    let delivered = false;
     for (const row of subscriptions || []) {
-      const { data: existing } = await admin
-        .from("farm_push_delivery_log")
-        .select("id")
-        .eq("user_id", task.user_id)
-        .eq("task_id", task.id)
-        .eq("due_date", today)
-        .maybeSingle();
-      if (existing) continue;
-
       try {
         await webpush.sendNotification(row.subscription, JSON.stringify({
           title: task.due_date < today ? "팜비서 미완료 작업" : "팜비서 오늘 작업",
@@ -57,9 +66,7 @@ export async function GET(request: NextRequest) {
           url: "/",
           tag: "farm-task-" + task.id,
         }));
-        await admin.from("farm_push_delivery_log").insert({
-          user_id: task.user_id, task_id: task.id, due_date: today,
-        });
+        delivered = true;
         sent++;
       } catch (error: any) {
         failed++;
@@ -67,6 +74,14 @@ export async function GET(request: NextRequest) {
           await admin.from("farm_push_subscriptions").delete().eq("id", row.id);
         }
       }
+    }
+
+    // Write once after attempting every device, so all registered devices can receive it.
+    if (delivered) {
+      const { error: insertError } = await admin.from("farm_push_delivery_log").insert({
+        user_id: task.user_id, task_id: task.id, due_date: today,
+      });
+      if (insertError) failed++;
     }
   }
 
