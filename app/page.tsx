@@ -125,6 +125,7 @@ export default function Home(){
  async function loadCloudData(userId:string){
    if(!supabase) return;
    setLoading(true);
+   try {
    // 계정 전환 중 이전 농장의 프로필이 잠시라도 노출되지 않도록 먼저 비웁니다.
    setFarmName("");setFarmRegion("");setPaddyArea("");setFieldArea("");setFarmCattleCount("");
     let localPrefs:any={};
@@ -167,7 +168,11 @@ export default function Home(){
    setFarmTasks((tasksRes.data||[]).map((x:any)=>({id:x.id,title:x.title,dueDate:x.due_date,category:x.category,memo:x.memo||"",completed:Boolean(x.completed)})));
     setInputRecords((inputRes.data||[]).map((x:any)=>{const saved=unpackInputMemo(x.memo||"");return {id:x.id,appliedOn:x.applied_on,fieldName:x.field_name||"",seasonId:saved.seasonId,crop:x.crop_name,inputType:x.input_type,productName:x.product_name,quantity:Number(x.quantity),unit:x.unit,areaPyeong:x.area_pyeong===null?null:Number(x.area_pyeong),target:x.target||"",memo:saved.memo,purchaseCost:Number(x.total_cost||saved.purchaseCost||0),unitPrice:Number(x.unit_price||0)};}));
 
-   setLoading(false);
+   } catch(error:any) {
+     setNotice("농장 자료를 불러오지 못했습니다: "+(error?.message||"네트워크 연결을 확인해 주세요."));
+   } finally {
+     setLoading(false);
+   }
  }
 
  useEffect(()=>{
