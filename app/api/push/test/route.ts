@@ -24,7 +24,10 @@ export async function POST(request: NextRequest) {
   }
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: subscriptions, error } = await admin.from("farm_push_subscriptions").select("id,subscription").eq("user_id", data.user.id);
-  if (error) return NextResponse.json({ error: "알림 구독 조회 실패: 데이터베이스 설정을 확인해 주세요." }, { status: 500 });
+  if (error) {
+    console.error("push subscription lookup failed", { code: error.code, message: error.message });
+    return NextResponse.json({ error: "알림 구독 조회 실패 (오류 코드: " + (error.code || "UNKNOWN") + "). 데이터베이스 설정을 확인해 주세요." }, { status: 500 });
+  }
   if (!subscriptions?.length) return NextResponse.json({ error: "등록된 기기가 없습니다. 먼저 '푸시 알림 연결하기'를 눌러 주세요." }, { status: 409 });
   let sent = 0;
   let failed = 0;
