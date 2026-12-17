@@ -54,3 +54,31 @@ button{min-height:42px;}
 .formGrid select,.formGrid input,.formGrid textarea{display:block;width:100%;max-width:100%;min-width:0;min-height:48px;margin:0;padding:12px 13px;border:1px solid #d8e3d8;border-radius:10px;background:#fff;color:#26382b;font-size:16px;line-height:1.45}
 .formGrid textarea{min-height:120px;resize:vertical}
 .formGrid select:focus,.formGrid input:focus,.formGrid textarea:focus{outline:2px solid #a8c9aa;outline-offset:1px;border-color:#6b9b70}
+
+
+/* Premium Farm Secretary — visual layer only */
+:root{--farm-forest:#173f32;--farm-green:#286348;--farm-cream:#f7f4eb;--farm-gold:#b28b46;--farm-line:#e5e0d3;--farm-ink:#243b30}
+html,body{background:var(--farm-cream);color:var(--farm-ink)}
+.app{padding-bottom:40px}
+.top{height:80px;gap:10px}
+.brand{gap:12px}.brand b{font-size:24px;letter-spacing:-1px;color:var(--farm-forest)}.brand small{color:#77633e;font-weight:700;letter-spacing:1.8px}
+.logo{display:grid;place-items:center;background:var(--farm-forest);border:1px solid #a98b52;border-radius:15px;width:48px;height:48px;font-size:27px;box-shadow:0 4px 12px #173f3220}
+.welcome{position:relative;overflow:hidden;background:radial-gradient(ellipse at 100% 0%,#497454 0%,transparent 60%),linear-gradient(125deg,#153a2e,#24533e);border:1px solid #a98b52;border-radius:24px;padding:25px 22px;box-shadow:0 8px 20px #173f3220}
+.welcome h1{letter-spacing:-1px;font-size:28px}.welcome p,.welcome span{color:#f4e6c4;opacity:1}
+.panel,.stats article{background:#fffefa;border:1px solid var(--farm-line);border-radius:19px;box-shadow:0 3px 12px #39301b08}
+.panel{padding:18px;margin:14px 0}.panel h2{font-size:19px;letter-spacing:-.55px;color:var(--farm-forest)}.panel h3{color:var(--farm-forest)}
+.count{color:#775d2c;font-weight:700;font-size:12px}
+.nav button{background:#fffefa;border-color:var(--farm-line);color:var(--farm-forest);font-weight:700}
+.nav button.active,.primary,.todayTaskActions button.primary{background:var(--farm-forest);color:#fff;border-color:var(--farm-forest);box-shadow:0 3px 8px #173f3218}
+.mainNav button{min-height:48px;border-radius:13px}.extraNav,.mainNav .moreButton{background:#eee9dc;border-color:var(--farm-line)}
+.form,.taskFilter{background:#f5f2e9;border-color:var(--farm-line)}
+.form input,.form select,.form textarea,.formGrid input,.formGrid select,.formGrid textarea{background:#fffefa;border-color:#dcd6c7;border-radius:12px}
+.form input:focus,.form select:focus,.form textarea:focus{outline:2px solid #a98b52;outline-offset:1px}
+.startActions button,.quick button,.farmSummary article{background:#f8f5ec;border:1px solid var(--farm-line);border-radius:16px}
+.startActions button b{font-size:16px;color:var(--farm-forest)}.startActions button span{font-size:29px}
+.todayTasks,.homeStart{background:linear-gradient(150deg,#fffefa,#f4f3e7);border-color:#d9d7c6}
+.todayTaskRow,.listrow{border-bottom-color:var(--farm-line)}.todayTaskRow b,.listrow b{font-size:15px}
+.hint,.empty,.listrow small,.todayTaskRow small{color:#626e62;font-size:13px}
+.stats article b{color:var(--farm-forest);font-size:20px}.stats article b.red{color:#b43e37}.stats article b.green{color:#247345}
+button:focus-visible,a:focus-visible{outline:2px solid var(--farm-gold);outline-offset:3px}
+@media(max-width:420px){.app{padding-left:12px;padding-right:12px}.top{height:72px}.brand b{font-size:22px}.welcome h1{font-size:25px}.panel{padding:15px}.stats article b{font-size:17px}.mainNav button{font-size:12px}}
