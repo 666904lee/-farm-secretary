@@ -30,17 +30,21 @@ export async function GET(request: NextRequest) {
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   // Use the farm’s local calendar date, including when the cron is delayed.
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const localTime = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
   const { data: tasks, error: taskError } = await admin
     .from("farm_tasks")
-    .select("id,user_id,title,due_date,category,memo")
+    .select("id,user_id,title,due_date,category,memo,reminder_time")
     .eq("completed", false)
     .lte("due_date", today)
+    .or(`due_date.lt.${today},and(due_date.eq.${today},reminder_time.lte.${localTime}:59),and(due_date.eq.${today},reminder_time.is.null)`)
     .limit(500);
   if (taskError) return NextResponse.json({ error: "작업 일정을 불러오지 못했습니다." }, { status: 500 });
 
   let sent = 0;
   let failed = 0;
   for (const task of tasks || []) {
+    if (!task.reminder_time && localTime < "09:00") continue;
+    if (task.due_date === today && task.reminder_time && task.reminder_time.slice(0,5) > localTime) continue;
     // One delivery record represents the task notification for this user/day.
     const { data: existing, error: logError } = await admin
       .from("farm_push_delivery_log")
