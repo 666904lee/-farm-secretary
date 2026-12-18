@@ -17,7 +17,7 @@ const rankSteps = [
   { name: "명예 농부", points: 15000 },
 ];
 
-export default function CommunityHub({ user, supabase }: { user: User | null; supabase: SupabaseClient | null }) {
+export default function CommunityHub({ user, supabase, attendanceOnly = false }: { user: User | null; supabase: SupabaseClient | null; attendanceOnly?: boolean }) {
   const [profile, setProfile] = useState<Profile>({ points: 0, rank_name: "씨앗 회원", display_name: "농업인", region: "" });
   const [posts, setPosts] = useState<Post[]>([]);
   const [attendance, setAttendance] = useState<string[]>([]);
@@ -85,7 +85,7 @@ export default function CommunityHub({ user, supabase }: { user: User | null; su
 
   if (!supabase || !user) {
     return <section className="panel" style={{ marginTop: 16 }}>
-      <h2>농업인 커뮤니티</h2>
+      <h2>{attendanceOnly ? "오늘의 출석체크" : "농업인 커뮤니티"}</h2>
       <p className="hint">출석체크와 커뮤니티는 회원 로그인 후 이용할 수 있습니다. Supabase 연결과 로그인을 먼저 완료해 주세요.</p>
     </section>;
   }
@@ -101,9 +101,10 @@ export default function CommunityHub({ user, supabase }: { user: User | null; su
         <div style={{ height: 8, background: "#dce8dc", borderRadius: 20, overflow: "hidden" }}><div style={{ height: "100%", width: progress + "%", background: "#39834b" }} /></div>
         <small style={{ color: "#526052" }}>{nextRank ? nextRank.points - profile.points + "P 모으면 " + nextRank.name : "최고 계급 달성!"}</small>
       </div>
+      {attendanceOnly && notice && <p className="notice" role="status">{notice}</p>}
     </section>
 
-    <section className="panel">
+    {!attendanceOnly && <section className="panel">
       <div className="sectionHead"><h2>농업인 커뮤니티</h2><span className="count">최근 게시글</span></div>
       <div className="formGrid">
         <label>게시판<select value={category} onChange={e => setCategory(e.target.value)}><option>자유게시판</option><option>벼농사</option><option>밭작물</option><option>과수·원예</option><option>축산·한우</option><option>농기계</option><option>농산물 직거래</option><option>질문·답변</option></select></label>
@@ -122,6 +123,6 @@ export default function CommunityHub({ user, supabase }: { user: User | null; su
         </article>)}
         {posts.length === 0 && <p className="empty">아직 게시글이 없습니다. 첫 글을 작성해 보세요!</p>}
       </div>
-    </section>
+    </section>}
   </section>;
 }
