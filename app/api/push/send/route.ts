@@ -43,6 +43,7 @@ export async function GET(request: NextRequest) {
   let sent = 0;
   let failed = 0;
   for (const task of tasks || []) {
+    if (task.memo === "[weekly-feed-monday]" && (new Date(today+"T00:00:00Z").getUTCDay() !== 1 || localTime < "09:00")) continue;
     if (!task.reminder_time && localTime < "09:00") continue;
     if (task.due_date === today && task.reminder_time && task.reminder_time.slice(0,5) > localTime) continue;
     // One delivery record represents the task notification for this user/day.
@@ -66,7 +67,7 @@ export async function GET(request: NextRequest) {
     for (const row of subscriptions || []) {
       try {
         await webpush.sendNotification(row.subscription, JSON.stringify({
-          title: task.due_date < today ? "팜비서 미완료 작업" : "팜비서 오늘 작업",
+          title: task.memo === "[weekly-feed-monday]" ? "팜비서 정기 사료 주문" : task.due_date < today ? "팜비서 미완료 작업" : "팜비서 오늘 작업",
           body: task.title + (task.category ? " · " + task.category : ""),
           url: "/",
           tag: "farm-task-" + task.id,
