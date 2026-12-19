@@ -27,21 +27,24 @@ export default function LoginPage() {
       return;
     }
 
+    const id = email.trim().toLowerCase();
+    if ((mode === "signup" || !id.includes("@")) && !/^[a-z0-9]{4,32}$/.test(id)) { setMessage("아이디는 영문 또는 숫자 4~32자로 입력해 주세요."); return; }
+    if (mode === "signup" && /^(123456|654321|000000|111111|12345678)$/.test(password)) { setMessage("다른 비밀번호를 사용해 주세요."); return; }
+    const authEmail = id.includes("@") ? id : `${id}@farm-secretary.invalid`;
     setBusy(true);
     try {
       if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: authEmail,
           password,
           options: { data: { display_name: name.trim() || "농업인", farm_name: farmName.trim(), region: region.trim() } },
         });
         if (error) throw error;
-        setMessage(data.session
-          ? "회원가입이 완료됐습니다. 팜비서로 이동해 주세요."
-          : "가입 요청이 접수됐습니다. 이메일 인증 링크를 확인한 뒤 로그인해 주세요.");
+        if (data.session) window.location.href = "/";
+        else setMessage("가입 인증 서버 설정이 필요합니다. 관리자에게 문의해 주세요.");
       } else {
         const { error } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
+          email: authEmail,
           password,
         });
         if (error) throw error;
@@ -64,9 +67,9 @@ export default function LoginPage() {
         <h1>{mode === "login" ? "로그인" : "농업인 회원가입"}</h1>
         <p className="hint">{mode === "login" ? "내 농장 기록을 안전하게 관리하세요." : "간단히 가입하고 내 농장 정보를 등록하세요. 농장 이름과 지역은 나중에 입력해도 됩니다."}</p>
         <form className="form" onSubmit={submit}>
-          {mode === "signup" && <><label>이름 또는 농장주명<input value={name} onChange={e => setName(e.target.value)} placeholder="예: 홍길동" autoComplete="name" /></label><label>농장 이름 <span style={{fontWeight:400,color:"#718276"}}>(선택)</span><input value={farmName} onChange={e => setFarmName(e.target.value)} placeholder="예: 행복농장" /></label><label>농장 지역 <span style={{fontWeight:400,color:"#718276"}}>(선택)</span><input value={region} onChange={e => setRegion(e.target.value)} placeholder="예: 충북 음성군 삼성면" /></label></>}
-          <label>이메일<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" autoComplete="email" required /></label>
-          <label>비밀번호<input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="6자 이상" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={6} required /></label>
+          {mode === "signup" && <><label>닉네임<input value={name} onChange={e => setName(e.target.value)} placeholder="예: 홍길동" autoComplete="name" /></label><label>농장 이름 <span style={{fontWeight:400,color:"#718276"}}>(선택)</span><input value={farmName} onChange={e => setFarmName(e.target.value)} placeholder="예: 행복농장" /></label><label>농장 지역 <span style={{fontWeight:400,color:"#718276"}}>(선택)</span><input value={region} onChange={e => setRegion(e.target.value)} placeholder="예: 충북 음성군 삼성면" /></label></>}
+          <label>아이디<input type="text" value={email} onChange={e => setEmail(e.target.value)} placeholder="영문 또는 숫자 4자 이상" autoComplete="username" autoCapitalize="none" required /></label>
+          <label>비밀번호<input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="6자 이상 (숫자 가능)" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={6} required /></label>
           <button className="primary full" type="submit" disabled={busy}>{busy ? "처리 중..." : mode === "login" ? "로그인" : "회원가입"}</button>
         </form>
         {message && <p className="notice" role="status">{message}</p>}
