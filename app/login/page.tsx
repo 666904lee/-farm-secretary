@@ -14,6 +14,17 @@ export default function LoginPage() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
+  async function kakaoLogin() {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) { setMessage("서버 연결을 확인해 주세요."); return; }
+    setBusy(true);
+    setMessage("");
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({ provider: "kakao", options: { redirectTo: window.location.origin + "/", scopes: "profile_nickname profile_image" } });
+      if (error) throw error;
+    } catch { setMessage("카카오 로그인 연결을 확인해 주세요."); setBusy(false); }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage("");
@@ -66,14 +77,16 @@ export default function LoginPage() {
       <section className="panel" style={{ marginTop: 32 }}>
         <h1>{mode === "login" ? "로그인" : "농업인 회원가입"}</h1>
         <p className="hint">{mode === "login" ? "내 농장 기록을 안전하게 관리하세요." : "간단히 가입하고 내 농장 정보를 등록하세요. 농장 이름과 지역은 나중에 입력해도 됩니다."}</p>
+        <button type="button" disabled={busy} onClick={kakaoLogin} style={{background:"#FEE500",color:"#191919",border:0,borderRadius:12,padding:16,width:"100%",fontWeight:700,fontSize:16,marginBottom:20}}>💬 카카오로 시작하기</button>
+        <details><summary>기존 계정 로그인</summary>
         <form className="form" onSubmit={submit}>
           {mode === "signup" && <><label>닉네임<input value={name} onChange={e => setName(e.target.value)} placeholder="예: 홍길동" autoComplete="name" /></label><label>농장 이름 <span style={{fontWeight:400,color:"#718276"}}>(선택)</span><input value={farmName} onChange={e => setFarmName(e.target.value)} placeholder="예: 행복농장" /></label><label>농장 지역 <span style={{fontWeight:400,color:"#718276"}}>(선택)</span><input value={region} onChange={e => setRegion(e.target.value)} placeholder="예: 충북 음성군 삼성면" /></label></>}
           <label>아이디<input type="text" value={email} onChange={e => setEmail(e.target.value)} placeholder="영문 또는 숫자 4자 이상" autoComplete="username" autoCapitalize="none" required /></label>
           <label>비밀번호<input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="6자 이상 (숫자 가능)" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={6} required /></label>
           <button className="primary full" type="submit" disabled={busy}>{busy ? "처리 중..." : mode === "login" ? "로그인" : "회원가입"}</button>
-        </form>
+        </form></details>
         {message && <p className="notice" role="status">{message}</p>}
-        <p style={{ textAlign: "center", marginTop: 20 }}>
+        <p style={{ display:"none" }}>
           {mode === "login" ? "처음 오셨나요? " : "이미 계정이 있나요? "}
           <button type="button" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setMessage(""); }} style={{ border: 0, background: "none", color: "#245b3b", fontWeight: 700 }}>
             {mode === "login" ? "회원가입" : "로그인"}
