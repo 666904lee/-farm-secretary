@@ -8,10 +8,11 @@ export async function GET(request: Request) {
  const url=new URL("https://apis.data.go.kr/B090041/openapi/service/SpcdeInfoService/getRestDeInfo");
  url.search=new URLSearchParams({serviceKey:key,solYear:year,numOfRows:"100",pageNo:"1",_type:"json"}).toString();
  const res=await fetch(url,{next:{revalidate:86400}});
- if(!res.ok) throw new Error("upstream");
- const data=await res.json();
+ if(!res.ok) return NextResponse.json({error:"Holiday upstream HTTP error",upstreamStatus:res.status},{status:502});
+ const rawText=await res.text();
+ let data;try{data=JSON.parse(rawText)}catch{const code=rawText.match(/<returnReasonCode>(\d+)<\/returnReasonCode>/)?.[1]||rawText.match(/<resultCode>(\d+)<\/resultCode>/)?.[1];return NextResponse.json({error:"Holiday upstream non-JSON response",upstreamCode:code||"unknown"},{status:502});}
  const body=data?.response?.body;
- if(String(data?.response?.header?.resultCode)!=="00"||!body) throw new Error("upstream");
+ if(!["00","0"].includes(String(data?.response?.header?.resultCode))||!body) return NextResponse.json({error:"Holiday upstream rejected request",upstreamCode:String(data?.response?.header?.resultCode||"unknown").replace(/[^0-9]/g,"").slice(0,8)||"unknown"},{status:502});
  const raw=body.items?.item;
  const items=Array.isArray(raw)?raw:raw?[raw]:[];
  if(Number(body.totalCount)>items.length) throw new Error("incomplete");
