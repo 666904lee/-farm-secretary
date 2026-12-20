@@ -92,15 +92,19 @@ export default function CommunityHub({ user, supabase, attendanceOnly = false }:
 
   return <section style={{ display: "grid", gap: 16, marginTop: 16 }}>
     <section className="panel">
-      <div className="sectionHead"><h2>오늘의 출석체크</h2><span className="count">{attendance.length}일 출석</span></div>
-      <p className="hint">매일 출석하면 10포인트를 적립합니다.</p>
-      <button className="primary full" type="button" onClick={checkIn} disabled={busy || checkedToday}>{busy ? "처리 중..." : checkedToday ? "오늘 출석 완료 ✓" : "출석하고 10P 받기"}</button>
-      <div style={{ marginTop: 16, padding: 14, borderRadius: 12, background: "#f0f7ee" }}>
-        <strong style={{ fontSize: 22, color: "#286b37" }}>🌱 {profile.rank_name}</strong>
-        <p style={{ margin: "6px 0", fontWeight: 700 }}>{profile.points.toLocaleString("ko-KR")} P</p>
-        <div style={{ height: 8, background: "#dce8dc", borderRadius: 20, overflow: "hidden" }}><div style={{ height: "100%", width: progress + "%", background: "#39834b" }} /></div>
-        <small style={{ color: "#526052" }}>{nextRank ? nextRank.points - profile.points + "P 모으면 " + nextRank.name : "최고 계급 달성!"}</small>
+      <div className="sectionHead"><h2>오늘의 출석체크</h2><span className="count">{attendance.length}일 출석 기록</span></div>
+      <div style={{ padding: 18, borderRadius: 18, background: "linear-gradient(135deg, #e8f5e9, #f6fbef)", border: "1px solid #cfe5ce", color: "#245b32" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <span aria-hidden="true" style={{ fontSize: 36 }}>{["🏅","🏆"].includes(profile.rank_name) ? "🏆" : profile.points >= 3000 ? "🏆" : profile.points >= 500 ? "🌾" : "🌱"}</span>
+          <div style={{ flex: 1 }}><small>나의 농부 계급</small><div style={{ fontSize: 21, fontWeight: 800 }}>{profile.rank_name}</div></div>
+          <strong style={{ fontSize: 24 }}>{profile.points.toLocaleString("ko-KR")} P</strong>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginTop: 18, fontSize: 13 }}><span>{nextRank ? "다음 계급 · " + nextRank.name : "최고 계급 달성!"}</span><strong>{Math.floor(progress)}%</strong></div>
+        <div role="progressbar" aria-label="다음 계급 진행률" aria-valuenow={Math.floor(progress)} style={{ height: 9, marginTop: 8, background: "#d3e5d3", borderRadius: 20, overflow: "hidden" }}><div style={{ height: "100%", width: progress + "%", background: "#39834b", borderRadius: 20 }} /></div>
+        <p style={{ fontSize: 13, margin: "8px 0 0" }}>{nextRank ? (nextRank.points - profile.points).toLocaleString("ko-KR") + "P 남았어요!" : "축하합니다!"}</p>
       </div>
+      <button className="primary full" style={{ marginTop: 14, minHeight: 50, borderRadius: 14, fontWeight: 800, fontSize: 16 }} type="button" onClick={checkIn} disabled={busy || checkedToday}>{busy ? "처리 중..." : checkedToday ? "✓ 오늘 출석 완료" : "✓ 오늘 출석하기 +10P"}</button>
+      <p className="hint" style={{ textAlign: "center", marginTop: 8 }}>매일 출석하고 농부 계급을 올려보세요!</p>
       {attendanceOnly && notice && <p className="notice" role="status">{notice}</p>}
     </section>
 
