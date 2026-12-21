@@ -773,8 +773,12 @@ const [tab,setTab]=useState("홈"),[entries,setEntries]=useState<Entry[]>([]),[c
  function addSuggestedTask(item:{title:string;category:string;memo:string}){
    const exists=farmTasks.some(x=>!x.completed&&x.title===item.title&&x.dueDate===today());
    if(exists){setNotice("오늘 날짜로 같은 작업이 이미 등록되어 있어요.");return;}
-   const task={title:item.title,dueDate:today(),category:item.category,memo:item.memo,completed:false};
-   if(user&&supabase){supabase.from("farm_tasks").insert({user_id:user.id,title:task.title,due_date:task.dueDate,category:task.category,memo:task.memo,completed:false}).select("id").single().then(({data,error})=>{if(error){setNotice("추천 작업 저장 실패: "+error.message);return;}setFarmTasks(prev=>[{id:data.id,...task},...prev]);setNotice("추천 작업을 일정에 추가했어요.");});}
+   const reminder=window.prompt("오늘 작업 알림 시간 (HH:MM, 알림 없이 추가하려면 빈칸)", "");
+   if(reminder===null)return;
+   const reminderTime=reminder.trim();
+   if(reminderTime&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(reminderTime)){setNotice("알림 시간은 09:00 형식으로 입력해 주세요.");return;}
+   const task={title:item.title,dueDate:today(),reminderTime,category:item.category,memo:item.memo,completed:false};
+   if(user&&supabase){supabase.from("farm_tasks").insert({user_id:user.id,title:task.title,due_date:task.dueDate,reminder_time:task.reminderTime||null,category:task.category,memo:task.memo,completed:false}).select("id").single().then(({data,error})=>{if(error){setNotice("추천 작업 저장 실패: "+error.message);return;}setFarmTasks(prev=>[{id:data.id,...task},...prev]);setNotice("추천 작업을 일정에 추가했어요.");});}
    else{setFarmTasks(prev=>[{id:Date.now(),...task},...prev]);setNotice("추천 작업을 일정에 추가했어요.");}
  }
  const [cattleSyncMessage,setCattleSyncMessage]=useState("");
