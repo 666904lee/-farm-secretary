@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.farm_secretary_phi.twa",
+      "sha256_cert_fingerprints": [
+        "78:D1:75:64:A2:BD:13:1E:D8:82:C0:49:77:AE:0C:14:1B:ED:43:C2:15:1E:A0:C2:EA:22:59:EA:A7:CF:0D:D2"
+      ]
+    }
+  }
+]
