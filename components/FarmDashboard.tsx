@@ -28,13 +28,13 @@ function Farmer(){
 export function FarmLogo(){return <span className="fb-logo"><img alt="" src="/farm-leaf.svg" width="35" height="35"/>팜비서</span>}
 const nav=[["홈","홈","home"],["농사 일정","작업일정","calendar"],["사료비 관리","사료비 관리","feed"],["통합장터","장터","market"],["커뮤니티","커뮤니티","people"]] as const;
 export function FarmBar({tab,jump,region,alert,menuOpen,menu,settings,children,avatar}:{tab:string;jump:Jump;region:string;alert:boolean;menuOpen:boolean;menu:()=>void;settings:()=>void;children:ReactNode;avatar?:string}){
- const place=region.match(/[가-힣]+[군구시](?=\s|$)/)?.[0]||region||"내 농장";
+ const place=region.match(/음성군|진천군/)?.[0]||region.match(/[가-힣]+[군구시](?=\s|$)/)?.[0]||region||"내 농장";
  return <>
  <header className="fb-bar">
    <button className="fb-btn" onClick={()=>jump("홈")} aria-label="팜비서 홈"><FarmLogo/></button>
    <nav className="fb-tabs" aria-label="주요 메뉴">{nav.map(([label,id,icon])=><button className="fb-btn" aria-current={tab===id?"page":undefined} key={id} onClick={()=>jump(id)}><Icon name={icon}/>{label}</button>)}</nav>
    <div className="fb-tools">
-    <button className="fb-btn fb-region" onClick={()=>jump("홈","farm-profile")} aria-label="농장 정보 등록·수정"><Icon name="pin" size={18}/><span>{place}</span><Icon name="down" size={15}/></button>
+    <button className="fb-btn fb-region" onClick={()=>jump("홈","farm-profile")} title={region||"내 농장"} aria-label="농장 정보 등록·수정"><Icon name="pin" size={18}/><span>{place}</span><Icon name="down" size={15}/></button>
     <button className="fb-btn fb-bell" aria-label="작업 알림" onClick={()=>jump("홈","farm-alerts")}><Icon name="bell" size={23}/>{alert&&<i/>}</button>
     <button aria-expanded={menuOpen} aria-label="내 계정 및 전체 메뉴" className="fb-btn fb-avatar" onClick={menu}>
      <Farmer/>{avatar&&/^https:\/\//i.test(avatar)&&<img src={avatar} alt="" referrerPolicy="no-referrer" onError={e=>e.currentTarget.hidden=true}/>}
