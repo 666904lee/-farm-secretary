@@ -743,7 +743,7 @@ const [tab,setTab]=useState("홈"),[entries,setEntries]=useState<Entry[]>([]),[c
  function copyFeed(t:Money){
    reuseFeedPurchase(t);
    setNotice("오늘 구매로 복사했어요. 금액을 확인하고 저장해 주세요.");
-   document.getElementById("feed-entry")?.scrollIntoView({block:"start"});
+   requestAnimationFrame(()=>document.getElementById("feed-entry")?.scrollIntoView({block:"start"}));
  }
  async function deleteFeedPurchase(t:Money){
  if(!user||!supabase||!window.confirm("이 사료 구매 내역을 삭제할까요? 장부와 사료비 집계에서도 제외됩니다."))return;
@@ -961,7 +961,7 @@ const [tab,setTab]=useState("홈"),[entries,setEntries]=useState<Entry[]>([]),[c
    setTaskTitle(task.title);setTaskCategory(task.category);setTaskDueDate(today());
    setTaskReminderTime((task.reminderTime||"").slice(0,5));setTaskMemo(task.memo||"");
    setNotice("일정을 복사했어요. 날짜와 시간을 확인하고 저장해 주세요.");
-   document.getElementById("task-entry")?.scrollIntoView({block:"start"});
+   requestAnimationFrame(()=>document.getElementById("task-entry")?.scrollIntoView({block:"start"}));
  }
  async function addFarmTask(){
    if(taskSaving||loading)return;
