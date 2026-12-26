@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import {FarmLogo} from "../../components/FarmDashboard";
 import Link from "next/link";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
 
@@ -69,12 +70,13 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="app" style={{ maxWidth: 520, margin: "0 auto", padding: 24 }}>
+    <main className="app fb-app fb-auth" style={{ maxWidth: 520, margin: "0 auto", padding: 24 }}>
       <header className="top">
-        <div className="brand"><span className="logo">🌱</span><div><b>팜비서</b><small>FARM SECRETARY</small></div></div>
+        <FarmLogo/>
         <Link href="/" style={{ color: "inherit" }}>홈으로</Link>
       </header>
-      <section className="panel" style={{ marginTop: 32 }}>
+      <div className="fb-auth-art" aria-hidden="true"/>
+      <section className="panel" style={{ marginTop: 14 }}>
         <h1>{mode === "login" ? "로그인" : "농업인 회원가입"}</h1>
         <p className="hint">{mode === "login" ? "내 농장 기록을 안전하게 관리하세요." : "간단히 가입하고 내 농장 정보를 등록하세요. 농장 이름과 지역은 나중에 입력해도 됩니다."}</p>
         <button type="button" disabled={busy} onClick={kakaoLogin} style={{background:"#FEE500",color:"#191919",border:0,borderRadius:12,padding:16,width:"100%",fontWeight:700,fontSize:16,marginBottom:20}}>💬 카카오로 시작하기</button>
