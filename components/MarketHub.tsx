@@ -121,7 +121,7 @@ function Market({uid,db}:{uid:string;db:Client}){
  function close(){if(!busy&&!reading){fail("");show(null)}}
  function start(r?:Listing){
   setEdit(r?.id||"");fail("");tell("");
-  setForm(r?{category:r.category,title:r.title,region:r.region,price:r.price==null?"":String(r.price),price_unit:r.price_unit||"",photo_jpeg:r.photo_jpeg||"",body:r.body||"",contact:r.contact||"",available_date:r.available_date||""}:{...empty,category:category||categories[0],region:region?region+"군":""});
+  setForm(r?{category:r.category,title:r.title,region:r.region,price:r.price==null?"":String(r.price),price_unit:r.price_unit||"",photo_jpeg:r.photo_jpeg||"",body:r.body||"",contact:r.contact||"",available_date:r.available_date||""}:{...empty,category:category||categories[0],region:region==="음성"||region==="진천"?region+"군":region});
   show("edit");
  }
  async function attach(file:File){
@@ -165,7 +165,7 @@ function Market({uid,db}:{uid:string;db:Client}){
    <input type="search" maxLength={60} value={search} aria-label="장터 검색" placeholder="품목이나 동네 검색" onChange={e=>change({search:e.target.value})}/></div>
    <button className="mkSolid" onClick={()=>start()}>＋ 등록</button>
    <div className="mkFilters">
-    <select aria-label="지역" value={region} onChange={e=>change({region:e.target.value})}><option value="">전체 지역</option><option value="음성">음성군</option><option value="진천">진천군</option></select>
+    <select aria-label="지역" value={region} onChange={e=>change({region:e.target.value})}><option value="">전체 지역</option><option value="음성">음성군</option><option value="진천">진천군</option>{["충북","충남","경기","강원","경북","경남","전북","전남","제주","서울","인천","대전","세종","광주","대구","울산","부산"].map(v=><option key={v} value={v}>{v}</option>)}</select>
     <select aria-label="장터 분류" value={category} onChange={e=>change({category:e.target.value})}><option value="">전체 분류</option>{categories.map(c=><option key={c} value={c}>{c}</option>)}</select>
    </div>
   </div>
@@ -197,7 +197,7 @@ function Market({uid,db}:{uid:string;db:Client}){
    <p style={{whiteSpace:"pre-wrap"}}>{view.body}</p>
    <p>거래 가능일　{view.available_date||"협의"}</p>
    {view.example!==undefined?<p className="mkHint">연습용 예시로 실제 거래할 수 없어요.</p>:<>
-    <p>연락처　{view.contact||"미등록"}</p><p className="mkPlace">{new Date(view.created_at).toLocaleDateString("ko-KR")} 등록</p></>}
+    <p>연락처　{view.contact||"미등록"}</p>{/^(?:\+82|0)[0-9\s-]{8,15}$/.test(view.contact.trim())&&<a className="mkSolid" href={"tel:"+view.contact.replace(/[^+0-9]/g,"")}>전화 문의하기</a>}<p className="mkPlace">{new Date(view.created_at).toLocaleDateString("ko-KR")} 등록</p></>}
    {error&&<p role="alert">{error}</p>}
    <div className="mkBtns"><button className="mkSolid" disabled={busy||(selected.length===2&&!isPicked(view))} onClick={()=>{choose(view);show(null)}}>{isPicked(view)?"비교 해제":"비교에 추가"}</button>
     {view.user_id===uid&&<><button disabled={busy} onClick={()=>start(view)}>수정</button><button disabled={busy} className="mkRed" onClick={()=>void remove(view)}>삭제</button></>}
