@@ -83,7 +83,11 @@ function Market({uid,db}:{uid:string;db:Client}){
  const [busy,setBusy]=useState(false),[notice,tell]=useState(""),[error,fail]=useState(""),[reading,read]=useState(false);
  const [loading,wait]=useState(true),[failed,setFailed]=useState(false),[demo,setDemo]=useState(false);
  const [page,setPage]=useState(0),[count,setCount]=useState(0),[revision,refresh]=useState(0);
- const results=useRef<HTMLDivElement>(null);
+ const results=useRef<HTMLDivElement>(null); 
+ const [favorites,setFavorites]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem("mk-favorites:"+uid)||"[]").filter((x:unknown)=>typeof x==="string");}catch{return [];}});
+ const [scope,setScope]=useState("all");
+ function toggleFavorite(id:string){const next=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];setFavorites(next);try{localStorage.setItem("mk-favorites:"+uid,JSON.stringify(next));}catch{tell("관심 매물 설정을 기기에 저장하지 못했어요.");}if(scope==="favorites"){setPage(0);refresh(n=>n+1);}}
+ 
  const {category,region,search,order}=filter;
  const query=search.trim().replace(/[^가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9\s-]/g," ").trim().split(/\s+/).filter(Boolean).slice(0,6);
  const invalid=!!search.trim()&&!query.length;
@@ -96,7 +100,7 @@ function Market({uid,db}:{uid:string;db:Client}){
   const timer=setTimeout(async()=>{
    try{
     let q=db.from("farm_market_listings").select("*",{count:"exact"});
-    if(category)q=q.eq("category",category);
+    if(scope==="mine")q=q.eq("user_id",uid);if(scope==="favorites")q=q.in("id",favorites.length?favorites:["00000000-0000-0000-0000-000000000000"]);if(category)q=q.eq("category",category);
     if(region)q=q.ilike("region","%"+region+"%");
     for(const s of query)q=q.or(["title","region","body","category"].map(k=>k+".ilike.%"+s+"%").join(","));
     if(order!=="new")q=q.order("price",{ascending:order==="asc",nullsFirst:false});
@@ -104,12 +108,12 @@ function Market({uid,db}:{uid:string;db:Client}){
     if(!active)return;
     if(error||!data)throw error;
     setRows(data);setCount(total??data.length);
-    if(!data.length&&!page&&!category&&!region&&!search.trim()&&!total){setDemo(true);pick([])}
+    if(scope==="all"&&!data.length&&!page&&!category&&!region&&!search.trim()&&!total){setDemo(true);pick([])}
    }catch{if(active)setFailed(true)}
    finally{if(active)wait(false)}
   },search?260:0);
   return ()=>{active=false;clearTimeout(timer)};
- },[db,category,region,search,order,page,revision,demo,invalid]);
+ },[db,category,region,search,order,page,revision,demo,invalid,scope,uid,favorites]);
  const samples=examples.filter(r=>(!category||category===r.category)&&r.region.includes(region)&&query.every(k=>[r.title,r.region,r.body,r.category].some(v=>v.toLowerCase().includes(k.toLowerCase()))));
  if(order!=="new")samples.sort((a,b)=>(Number(a.price)-Number(b.price))*(order==="asc"?1:-1));
  const items=invalid?[]:demo?samples:rows,total=invalid?0:demo?samples.length:count;
@@ -169,7 +173,7 @@ function Market({uid,db}:{uid:string;db:Client}){
     <select aria-label="장터 분류" value={category} onChange={e=>change({category:e.target.value})}><option value="">전체 분류</option>{categories.map(c=><option key={c} value={c}>{c}</option>)}</select>
    </div>
   </div>
-  <div className="mkChips">{group.map(c=><button key={c} aria-pressed={category===c} onClick={()=>change({category:c})}>{label(c)||"전체"}</button>)}</div>
+  <div className="mkChips">{[["all","전체 매물"],["favorites","♡ 관심 매물"],["mine","내 매물"]].map(([v,t])=><button key={v} aria-pressed={scope===v} onClick={()=>{setScope(v);setDemo(false);setPage(0);pick([]);}}>{t}</button>)}</div><div className="mkChips">{group.map(c=><button key={c} aria-pressed={category===c} onClick={()=>change({category:c})}>{label(c)||"전체"}</button>)}</div>
   {notice&&<p role="status" className="mkHint">{notice}</p>}
   {demo&&<div className="mkExplain"><span>첫 매물 등록 전까지 <b>예시</b>가 보여요.</span><button onClick={()=>{pick([]);reload()}}>새로고침</button></div>}
   <div className="mkHead" ref={results}><b role="status">{loading?"불러오는 중…":failed?"조회 실패":(demo?"예시 ":"매물 ")+total+"건"}</b>
@@ -182,7 +186,7 @@ function Market({uid,db}:{uid:string;db:Client}){
     <span className="mkInfo"><span className="mkTag">{r.example!==undefined?"예시 · ":""}{label(r.category)}</span>
     <b>{r.title}</b><Price row={r}/><span className="mkPlace">{r.region}</span></span>
    </button>
-   <div className="mkFoot"><button className="mkCheck" onClick={()=>choose(r)} aria-label={r.title+" 비교 선택"} aria-pressed={isPicked(r)} disabled={selected.length===2&&!isPicked(r)}>{isPicked(r)?"✓ 선택됨":"＋ 비교"}</button><button onClick={()=>show(r)}>상세 보기 ›</button></div>
+   <div className="mkFoot">{r.example===undefined&&<button aria-pressed={favorites.includes(r.id)} onClick={()=>toggleFavorite(r.id)}>{favorites.includes(r.id)?"♥ 찜":"♡ 찜"}</button>}<button className="mkCheck" onClick={()=>choose(r)} aria-label={r.title+" 비교 선택"} aria-pressed={isPicked(r)} disabled={selected.length===2&&!isPicked(r)}>{isPicked(r)?"✓ 선택됨":"＋ 비교"}</button><button onClick={()=>show(r)}>상세 보기 ›</button></div>
   </article>)}</div>)}
   {!loading&&!failed&&total>pageSize&&<div className="mkHead"><button disabled={!page} onClick={()=>move(-1)}>이전</button>{page+1} / {Math.ceil(total/pageSize)}<button disabled={(page+1)*pageSize>=total} onClick={()=>move(1)}>다음</button></div>}
   <p className="mkSafety">거래 전 실물과 조건을 확인하고 선입금에 주의하세요.</p>
