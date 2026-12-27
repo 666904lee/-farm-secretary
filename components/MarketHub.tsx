@@ -8,8 +8,10 @@ type Client=NonNullable<ReturnType<typeof getSupabaseBrowserClient>>;
 const categories=["농산물 직거래","농기계 공유·임대","농작업 대행","농기계 매매","농자재 거래","구매 희망"];
 const labels=["직거래","농기계 공유","작업대행","농기계 매매","농자재","삽니다"];
 const label=(s:string)=>labels[categories.indexOf(s)]||s;
-type Listing={id:string;user_id:string;category:string;title:string;region:string;price:number|null;price_unit:string|null;photo_jpeg:string|null;body:string;contact:string;available_date:string|null;created_at:string;example?:number};
-const empty={category:categories[0],title:"",region:"",price:"",price_unit:"",photo_jpeg:"",body:"",contact:"",available_date:""};
+const statuses={available:'판매 중',reserved:'예약 중',completed:'거래 완료'} as const;
+const statusLabel=(v?:string)=>statuses[v as keyof typeof statuses]||statuses.available;
+type Listing={trade_status?:string;id:string;user_id:string;category:string;title:string;region:string;price:number|null;price_unit:string|null;photo_jpeg:string|null;body:string;contact:string;available_date:string|null;created_at:string;example?:number};
+const empty={trade_status:"available",category:categories[0],title:"",region:"",price:"",price_unit:"",photo_jpeg:"",body:"",contact:"",available_date:""};
 function example(n:number,category:number,title:string,region:string,price:number,unit:string,body:string):Listing{
  return {id:"demo"+n,user_id:"",category:categories[category],title,region,price,price_unit:unit,photo_jpeg:null,body,contact:"",available_date:null,created_at:"",example:n};
 }
@@ -100,7 +102,7 @@ function Market({uid,db}:{uid:string;db:Client}){
   const timer=setTimeout(async()=>{
    try{
     let q=db.from("farm_market_listings").select("*",{count:"exact"});
-    if(scope==="mine")q=q.eq("user_id",uid);if(scope==="favorites")q=q.in("id",favorites.length?favorites:["00000000-0000-0000-0000-000000000000"]);if(category)q=q.eq("category",category);
+    if(scope==="all")q=q.neq("trade_status","completed");if(scope==="mine")q=q.eq("user_id",uid);if(scope==="favorites")q=q.in("id",favorites.length?favorites:["00000000-0000-0000-0000-000000000000"]);if(category)q=q.eq("category",category);
     if(region)q=q.ilike("region","%"+region+"%");
     for(const s of query)q=q.or(["title","region","body","category"].map(k=>k+".ilike.%"+s+"%").join(","));
     if(order!=="new")q=q.order("price",{ascending:order==="asc",nullsFirst:false});
@@ -108,7 +110,7 @@ function Market({uid,db}:{uid:string;db:Client}){
     if(!active)return;
     if(error||!data)throw error;
     setRows(data);setCount(total??data.length);
-    if(scope==="all"&&!data.length&&!page&&!category&&!region&&!search.trim()&&!total){setDemo(true);pick([])}
+    if(scope==="all"&&!data.length&&!page&&!category&&!region&&!search.trim()&&!total){const check=await db.from("farm_market_listings").select("id",{count:"exact",head:true});if(active&&!check.error&&check.count===0){setDemo(true);pick([])}}
    }catch{if(active)setFailed(true)}
    finally{if(active)wait(false)}
   },search?260:0);
@@ -125,7 +127,7 @@ function Market({uid,db}:{uid:string;db:Client}){
  function close(){if(!busy&&!reading){fail("");show(null)}}
  function start(r?:Listing){
   setEdit(r?.id||"");fail("");tell("");
-  setForm(r?{category:r.category,title:r.title,region:r.region,price:r.price==null?"":String(r.price),price_unit:r.price_unit||"",photo_jpeg:r.photo_jpeg||"",body:r.body||"",contact:r.contact||"",available_date:r.available_date||""}:{...empty,category:category||categories[0],region:region==="음성"||region==="진천"?region+"군":region});
+  setForm(r?{trade_status:r.trade_status||"available",category:r.category,title:r.title,region:r.region,price:r.price==null?"":String(r.price),price_unit:r.price_unit||"",photo_jpeg:r.photo_jpeg||"",body:r.body||"",contact:r.contact||"",available_date:r.available_date||""}:{...empty,category:category||categories[0],region:region==="음성"||region==="진천"?region+"군":region});
   show("edit");
  }
  async function attach(file:File){
@@ -183,7 +185,7 @@ function Market({uid,db}:{uid:string;db:Client}){
   <div className="mkGrid">{items.map(r=><article key={r.id}>
    <button className="mkItem" onClick={()=>show(r)} aria-label={r.title+" 상세 보기"}>
     <Photo row={r}/>
-    <span className="mkInfo"><span className="mkTag">{r.example!==undefined?"예시 · ":""}{label(r.category)}</span>
+    <span className="mkInfo"><span className="mkTag">{r.example!==undefined?"예시 · ":""}{label(r.category)} · {statusLabel(r.trade_status)}</span>
     <b>{r.title}</b><Price row={r}/><span className="mkPlace">{r.region}</span></span>
    </button>
    <div className="mkFoot">{r.example===undefined&&<button aria-pressed={favorites.includes(r.id)} onClick={()=>toggleFavorite(r.id)}>{favorites.includes(r.id)?"♥ 찜":"♡ 찜"}</button>}<button className="mkCheck" onClick={()=>choose(r)} aria-label={r.title+" 비교 선택"} aria-pressed={isPicked(r)} disabled={selected.length===2&&!isPicked(r)}>{isPicked(r)?"✓ 선택됨":"＋ 비교"}</button><button onClick={()=>show(r)}>상세 보기 ›</button></div>
@@ -197,7 +199,7 @@ function Market({uid,db}:{uid:string;db:Client}){
   {view==="compare"&&selected.length===2&&<Sheet title="선택한 매물 비교" close={close}><Comparison rows={selected} remove={choose}/></Sheet>}
   {view&&typeof view==="object"&&<Sheet title={demo?"예시 매물":"매물 상세"} close={close}>
    <Photo row={view}/><p className="mkPlace">{view.category} · {view.region}</p>
-   <h3>{view.title}</h3><Price row={view}/>
+   <h3>{view.title}</h3><p>{statusLabel(view.trade_status)}</p><Price row={view}/>
    <p style={{whiteSpace:"pre-wrap"}}>{view.body}</p>
    <p>거래 가능일　{view.available_date||"협의"}</p>
    {view.example!==undefined?<p className="mkHint">연습용 예시로 실제 거래할 수 없어요.</p>:<>
@@ -211,6 +213,7 @@ function Market({uid,db}:{uid:string;db:Client}){
    <form onSubmit={save}>
     <fieldset disabled={busy}>
     <label>분류<select {...props("category")}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
+    <label>거래 상태<select {...props("trade_status")}>{Object.entries(statuses).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>
     <label>제목<input required maxLength={100} placeholder="예) 75마력 트랙터 대여" {...props("title")}/></label>
     <label>지역<input required maxLength={100} placeholder="예) 충북 음성군 삼성면" {...props("region")}/></label>
     <label>사진 한 장 (선택)<input type="file" disabled={reading} accept="image/jpeg,image/png,image/webp" onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void attach(file)}}/></label>
