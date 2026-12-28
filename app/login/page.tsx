@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import {FarmLogo} from "../../components/FarmDashboard";
 import Link from "next/link";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
@@ -14,6 +14,20 @@ export default function LoginPage() {
   const [region, setRegion] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const client = getSupabaseBrowserClient();
+    if (!client) return;
+    let active = true;
+    const check = async () => {
+      const { data } = await client.auth.getSession();
+      if (active && data.session) window.location.replace("/");
+    };
+    void check();
+    const onPageShow = () => { void check(); };
+    window.addEventListener("pageshow", onPageShow);
+    return () => { active = false; window.removeEventListener("pageshow", onPageShow); };
+  }, []);
 
   async function kakaoLogin() {
     const supabase = getSupabaseBrowserClient();
@@ -52,7 +66,7 @@ export default function LoginPage() {
           options: { data: { display_name: name.trim() || "농업인", farm_name: farmName.trim(), region: region.trim() } },
         });
         if (error) throw error;
-        if (data.session) window.location.href = "/";
+        if (data.session) window.location.replace("/");
         else setMessage("가입 인증 서버 설정이 필요합니다. 관리자에게 문의해 주세요.");
       } else {
         const { error } = await supabase.auth.signInWithPassword({
@@ -60,7 +74,7 @@ export default function LoginPage() {
           password,
         });
         if (error) throw error;
-        window.location.href = "/";
+        window.location.replace("/");
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "요청을 처리하지 못했습니다.");
