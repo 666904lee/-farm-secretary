@@ -129,7 +129,7 @@ export default function Home(){
   const [feedBulk,setFeedBulk]=useState(false);
  const [feedTon,setFeedTon]=useState(false);
   const [feedBuyDate,setFeedBuyDate]=useState(today()),[feedBuyName,setFeedBuyName]=useState(""),[feedBuyVendor,setFeedBuyVendor]=useState(""),[feedBuyBags,setFeedBuyBags]=useState(""),[feedBuyPrice,setFeedBuyPrice]=useState(""),[feedBuyKg,setFeedBuyKg]=useState("25"),[feedBuyBusy,setFeedBuyBusy]=useState(false),[feedBuyPaid,setFeedBuyPaid]=useState("");
-const [tab,setTab]=useState("홈"),[entries,setEntries]=useState<Entry[]>([]),[cattle,setCattle]=useState<CattleItem[]>([]),[transactions,setTransactions]=useState<Money[]>([]),[healthRecords,setHealthRecords]=useState<HealthRecord[]>([]),[weightRecords,setWeightRecords]=useState<WeightRecord[]>([]),[vaccineReminders,setVaccineReminders]=useState<VaccineReminder[]>([]),[feedRecords,setFeedRecords]=useState<FeedRecord[]>([]),[cattleExpenses,setCattleExpenses]=useState<CattleExpense[]>([]),[cropSeasons,setCropSeasons]=useState<CropSeason[]>([]),[produceSales,setProduceSales]=useState<ProduceSale[]>([]),[paymentInputs,setPaymentInputs]=useState<Record<string,string>>({}),[farmTasks,setFarmTasks]=useState<FarmTask[]>([]),[inputRecords,setInputRecords]=useState<InputUseRecord[]>([]),[show,setShow]=useState(false),[showMoreMenu,setShowMoreMenu]=useState(false),[notice,setNotice]=useState("");
+const [tab,setTabState]=useState("홈"),[entries,setEntries]=useState<Entry[]>([]),[cattle,setCattle]=useState<CattleItem[]>([]),[transactions,setTransactions]=useState<Money[]>([]),[healthRecords,setHealthRecords]=useState<HealthRecord[]>([]),[weightRecords,setWeightRecords]=useState<WeightRecord[]>([]),[vaccineReminders,setVaccineReminders]=useState<VaccineReminder[]>([]),[feedRecords,setFeedRecords]=useState<FeedRecord[]>([]),[cattleExpenses,setCattleExpenses]=useState<CattleExpense[]>([]),[cropSeasons,setCropSeasons]=useState<CropSeason[]>([]),[produceSales,setProduceSales]=useState<ProduceSale[]>([]),[paymentInputs,setPaymentInputs]=useState<Record<string,string>>({}),[farmTasks,setFarmTasks]=useState<FarmTask[]>([]),[inputRecords,setInputRecords]=useState<InputUseRecord[]>([]),[show,setShow]=useState(false),[showMoreMenu,setShowMoreMenu]=useState(false),[notice,setNotice]=useState("");
  const [crop,setCrop]=useState("벼"),[work,setWork]=useState("논 상태 확인"),[memo,setMemo]=useState("");
  const [voiceActive,setVoiceActive]=useState(false),[voiceMessage,setVoiceMessage]=useState("");
  function startDiaryVoice(){
@@ -1038,6 +1038,23 @@ const [tab,setTab]=useState("홈"),[entries,setEntries]=useState<Entry[]>([]),[c
    }
    setNotice("농장 기본 정보와 맞춤 설정을 클라우드에 저장했어요.");
  }
+ function setTab(target:string){
+   const current=window.history.state?.farmTab || "홈";
+   if(current!==target) window.history.pushState({...window.history.state,farmTab:target},"",window.location.href);
+   setTabState(target);
+ }
+ useEffect(()=>{
+   window.history.replaceState({...window.history.state,farmTab:"홈"},"",window.location.href);
+   const onBack=(event:PopStateEvent)=>{
+     setTabState(typeof event.state?.farmTab==="string"?event.state.farmTab:"홈");
+     setShowMoreMenu(false);
+     setSkinOpen(false);
+     setShortcut("");
+     window.scrollTo(0,0);
+   };
+   window.addEventListener("popstate",onBack);
+   return ()=>window.removeEventListener("popstate",onBack);
+ },[]);
  async function logout(){
    if(!supabase)return;
    const {error}=await supabase.auth.signOut();
