@@ -43,6 +43,15 @@ export async function GET(request: NextRequest) {
   let sent = 0;
   let failed = 0;
   for (const task of tasks || []) {
+    const repeat = /^\[repeat:(daily|weekly|monthly|yearly)\]/.exec(task.memo || "")?.[1];
+    if (repeat) {
+      const start = new Date(task.due_date+"T00:00:00Z"), now = new Date(today+"T00:00:00Z");
+      const days = Math.round((now.getTime()-start.getTime())/86400000);
+      const last = new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+1,0)).getUTCDate();
+      const matchingDay = now.getUTCDate()===Math.min(start.getUTCDate(),last);
+      if(days<0 || (repeat==="weekly"&&days%7!==0) || (repeat==="monthly"&&!matchingDay) || (repeat==="yearly"&&(!matchingDay||now.getUTCMonth()!==start.getUTCMonth())))continue;
+      if(localTime < (task.reminder_time?.slice(0,5)||"09:00"))continue;
+    }
     if (task.memo === "[weekly-feed-monday]" && (new Date(today+"T00:00:00Z").getUTCDay() !== 1 || localTime < "09:00")) continue;
     if (!task.reminder_time && localTime < "09:00") continue;
     if (task.due_date === today && task.reminder_time && task.reminder_time.slice(0,5) > localTime) continue;
@@ -67,7 +76,7 @@ export async function GET(request: NextRequest) {
     for (const row of subscriptions || []) {
       try {
         await webpush.sendNotification(row.subscription, JSON.stringify({
-          title: task.memo === "[weekly-feed-monday]" ? "팜비서 정기 사료 주문" : task.due_date < today ? "팜비서 미완료 작업" : "팜비서 오늘 작업",
+          title: task.memo === "[weekly-feed-monday]" ? "팜비서 정기 사료 주문" : repeat ? "팜비서 반복 일정" : task.due_date < today ? "팜비서 미완료 일정" : "팜비서 오늘 일정",
           body: task.title + (task.category ? " · " + task.category : ""),
           url: "/",
           tag: "farm-task-" + task.id,
