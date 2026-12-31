@@ -39,6 +39,7 @@ export default function CommunityHub({ user, supabase, attendanceOnly = false }:
   const attempted = useRef("");
   const userId = user?.id;
   const [checkStatus, setCheckStatus] = useState("");
+  const [showAttendance, setShowAttendance] = useState(false);
   useEffect(() => {
     if (!supabase || !userId) return;
     const run = async () => {
@@ -51,6 +52,12 @@ export default function CommunityHub({ user, supabase, attendanceOnly = false }:
         const { error } = await supabase.rpc("farm_check_in");
         if (error) throw error;
         setCheckStatus("오늘 출석 완료");
+        if (attendanceOnly) {
+          try {
+            const popupKey = "farm-attendance-popup:" + key;
+            if (!localStorage.getItem(popupKey)) { localStorage.setItem(popupKey, "1"); setShowAttendance(true); }
+          } catch { /* Storage unavailable: keep automatic check-in without popup. */ }
+        }
         await load();
       } catch {
         attempted.current = "";
@@ -61,7 +68,7 @@ export default function CommunityHub({ user, supabase, attendanceOnly = false }:
     const onVisible = () => { if (document.visibilityState === "visible") void run(); };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [supabase, userId, load]);
+  }, [supabase, userId, load, attendanceOnly]);
 
   async function publish() {
     if (!supabase || !user || busy) return;
@@ -82,6 +89,13 @@ export default function CommunityHub({ user, supabase, attendanceOnly = false }:
     await load();
   }
 
+  if (attendanceOnly) {
+    if (!user || !supabase || !showAttendance) return null;
+    return <div style={{position:"fixed",inset:0,zIndex:10000,background:"#152b4266",display:"grid",placeItems:"center",padding:20}} onClick={()=>setShowAttendance(false)}>
+      <section role="dialog" aria-modal="true" aria-label="오늘 출석 완료" onClick={e=>e.stopPropagation()} style={{width:"100%",maxWidth:340,background:"#fff",borderRadius:24,padding:24,textAlign:"center",boxShadow:"0 16px 48px #152b4240"}}>
+        <div aria-hidden="true" style={{fontSize:56}}>🎉</div><h2 style={{color:"#173f32",fontSize:24}}>오늘도 출석 완료!</h2><p style={{color:"#52645a"}}>{profile.rank_name}</p><strong style={{display:"block",fontSize:26,color:"#946515",margin:"12px 0 20px"}}>누적 {profile.points.toLocaleString("ko-KR")} P</strong><button autoFocus type="button" className="primary full" onClick={()=>setShowAttendance(false)} onKeyDown={e=>{if(e.key==="Escape")setShowAttendance(false)}}>확인</button>
+      </section></div>;
+  }
   if (!supabase || !user) {
     return <section className="panel" style={{ marginTop: 16 }}>
       <h2>{attendanceOnly ? "오늘의 출석체크" : "농업인 커뮤니티"}</h2>
