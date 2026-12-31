@@ -148,3 +148,12 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--farm-gold);outline-
 .app .welcome{border-radius:22px}
 .app .welcome p,.app .welcome span{color:#fff;text-shadow:0 1px 3px #173f32}
 @media(max-width:480px){.app .panel{padding:14px}.app .mainNav button{font-size:12px}.app .quick button{font-size:13px}.app .stats article span{font-size:13px}}
+
+/* Colorful shortcut cards */
+.app .quick button:nth-child(6n+1),.app .startActions button:nth-child(6n+1){background:#e8f0ff;color:#285ba8;border-color:transparent}.app .startActions button:nth-child(6n+1) b{color:#285ba8}
+.app .quick button:nth-child(6n+2),.app .startActions button:nth-child(6n+2){background:#f1e8ff;color:#7445ae;border-color:transparent}.app .startActions button:nth-child(6n+2) b{color:#7445ae}
+.app .quick button:nth-child(6n+3),.app .startActions button:nth-child(6n+3){background:#e2f5e8;color:#227744;border-color:transparent}.app .startActions button:nth-child(6n+3) b{color:#227744}
+.app .quick button:nth-child(6n+4),.app .startActions button:nth-child(6n+4){background:#fff0dc;color:#9b581d;border-color:transparent}.app .startActions button:nth-child(6n+4) b{color:#9b581d}
+.app .quick button:nth-child(6n+5),.app .startActions button:nth-child(6n+5){background:#fce7ef;color:#a63e65;border-color:transparent}.app .startActions button:nth-child(6n+5) b{color:#a63e65}
+.app .quick button:nth-child(6n+6),.app .startActions button:nth-child(6n+6){background:#e1f5f8;color:#16717e;border-color:transparent}.app .startActions button:nth-child(6n+6) b{color:#16717e}
+.app .quick button,.app .startActions button{border-radius:18px;box-shadow:0 2px 8px #233b5010}.app .quick button:active,.app .startActions button:active{filter:brightness(.96)}
