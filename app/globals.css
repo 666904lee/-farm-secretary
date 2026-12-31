@@ -128,3 +128,23 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--farm-gold);outline-
 .app .form input,.app .form select,.app .form textarea{font-size:16px}
 .app .listrow small{overflow-wrap:anywhere}
 @media(max-width:480px){.app{padding-left:10px;padding-right:10px}.app .panel{padding:12px}.app .stats article{padding:9px}.app .stats article span{font-size:12px}.app .welcome{padding:16px}.app .top{height:auto;min-height:64px;flex-wrap:wrap}.app .stats:not(.two){grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Readable everyday UI: presentation only */
+.app .panel{border-radius:18px;padding:16px;box-shadow:0 3px 14px #173f320b}
+.app .panel h2{font-size:20px;line-height:1.4}
+.app .quick{gap:10px}
+.app .quick button{min-height:84px;font-size:14px;line-height:1.4;font-weight:700;color:#234c35;background:#fff;border-color:#d7e2d7}
+.app .quick span{font-size:28px;margin-bottom:5px}
+.app .startActions button{min-height:92px;background:#fff;border-color:#d7e2d7}
+.app .startActions button small{font-size:13px;color:#46594b;line-height:1.45}
+.app .mainNav button{font-size:13px;min-height:48px}
+.app .form label{font-size:15px;line-height:1.5}
+.app .form input,.app .form select,.app .form textarea{min-height:48px;border-color:#b9c9bc}
+.app .primary{min-height:50px;font-size:16px}
+.app .moneyrow strong{font-size:15px;font-variant-numeric:tabular-nums}
+.app .stats article b{font-variant-numeric:tabular-nums}
+.app .listrow small,.app .todayTaskRow small,.app .hint,.app .empty{font-size:14px;line-height:1.55;color:#46594b}
+.app .welcome{border-radius:22px}
+.app .welcome p,.app .welcome span{color:#fff;text-shadow:0 1px 3px #173f32}
+@media(max-width:480px){.app .panel{padding:14px}.app .mainNav button{font-size:12px}.app .quick button{font-size:13px}.app .stats article span{font-size:13px}}
